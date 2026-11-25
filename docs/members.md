@@ -8,5 +8,5 @@
 | ricky | ricky0614 | Claude Code | オーナー | ✅ |
 | 阿部勝寿 | Masa-eba | Codex | 開発全般 | ✅ |
 | | smukahi | （未定） | | |
-| | mdnt1106 | Codex | | |
+| | mdnt1106 | Codex | 応答生成・UI | ✅ |
 | | waimi0228 | Claude | | |
