@@ -6,7 +6,7 @@
 | 名前 | GitHub | 主に使うツール | 担当領域 | 接続確認 |
 |------|--------|----------------|----------|----------|
 | ricky | ricky0614 | Claude Code | オーナー | ✅ |
-| | Masa-eba | Codex | | |
+| 阿部勝寿 | Masa-eba | Codex | 開発全般 | ✅ |
 | | smukahi | （未定） | | |
 | | mdnt1106 | Codex | | |
 | | waimi0228 | Claude | | |
