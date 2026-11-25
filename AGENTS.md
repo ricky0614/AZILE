@@ -14,5 +14,20 @@
 - PR を出す前にリンター・テストを実行し、結果を PR に記載する
 
 ## プロジェクト情報
-- 技術スタック・ディレクトリ構成: `docs/architecture.md` を参照
-- ビルド/テストコマンド: スタック決定後にここへ追記する
+- 作るもの: 相談対応（傾聴）トレーニング用の対話システム。システムが相談者役、ユーザが聞き手役
+- **生成AI・LLM は使わない**。分類・状態変化・返答・評価はすべてルールベース（企画の要件）
+- 構成・データの流れ: `docs/architecture.md` を参照
+
+## コマンド
+```bash
+pip install -r requirements-dev.txt   # セットアップ（Python 3.11 以上）
+streamlit run app.py                  # アプリ起動（http://localhost:8501）
+pytest                                # テスト
+ruff check . && ruff format .         # リント・整形
+```
+
+## 変更時の注意
+- キーワード・返答文・評価ルール・シナリオは `data/*.yaml` で管理する。プログラムに直接書かない
+- `azile/models.py` は全モジュール共通の型定義。変更時は PR に「共有ファイルへの影響」を書く
+- 分類のルールを変えたら `tests/cases/classification.yaml` のケースが全件通ることを確認する
+- 新しいシナリオを追加したら `pytest`（`tests/test_data.py` が形式をチェックする）を実行する

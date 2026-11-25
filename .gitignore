@@ -19,3 +19,8 @@ __pycache__/
 
 # AI agent local settings
 .claude/settings.local.json
+
+# tools
+.pytest_cache/
+.ruff_cache/
+.streamlit/secrets.toml

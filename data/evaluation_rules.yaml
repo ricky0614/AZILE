@@ -1,0 +1,68 @@
+# 評価ルール（担当: 知識ベース / テスト・評価）
+#
+# type:
+#   ratio   … labels の発話が全体に占める割合で採点（full_ratio 以上で満点）
+#   penalty … 該当する発話 1 回ごとに per_occurrence 点減点（0 点未満にはならない）
+#             target: labels（ラベル一致） / early_advice（信頼度が低いうちの助言）
+#
+# 項目ごとの点数が good_at 割合以上なら good、improve_below 割合未満なら improve のメッセージを出す
+
+good_at: 0.8
+improve_below: 0.5
+
+categories:
+  - key: empathy
+    name: 共感・受容
+    max_score: 20
+    type: ratio
+    labels: [empathy]
+    full_ratio: 0.3
+    good: 相手の気持ちを受け止める言葉をしっかり使えています。
+    improve: 「それはつらかったですね」など、相手の気持ちを受け止める言葉を増やしましょう。
+
+  - key: paraphrase
+    name: 確認・言い換え
+    max_score: 20
+    type: ratio
+    labels: [paraphrase]
+    full_ratio: 0.2
+    good: 相手の話を言い換えて確認できています。
+    improve: 「〜ということですね」と相手の話を言い換えて、理解を確かめましょう。
+
+  - key: probe
+    name: 掘り下げ質問
+    max_score: 20
+    type: ratio
+    labels: [probe]
+    full_ratio: 0.25
+    good: 相手の発言を掘り下げる質問ができています。
+    improve: 「具体的にはどんなことがありましたか？」など、話を掘り下げる質問をしてみましょう。
+
+  - key: advice_timing
+    name: 助言のタイミング
+    max_score: 20
+    type: penalty
+    target: early_advice
+    per_occurrence: 10
+    good: 助言を急がず、まず話を聞くことができています。
+    improve: 助言を行うタイミングが早いです。信頼関係ができてから助言しましょう。
+
+  - key: no_criticism
+    name: 否定・批判をしない
+    max_score: 20
+    type: penalty
+    target: labels
+    labels: [criticism]
+    per_occurrence: 10
+    good: 相手を否定せずに話を聞けています。
+    improve: 相手の考えを否定・批判する発言がありました。まずは受け止めることを意識しましょう。
+
+# 発話ごとのフィードバック
+turn_feedback:
+  early_advice: "{n}回目の発言：信頼関係ができる前に助言しています。"
+  criticism: "{n}回目の発言：相手を否定・批判する表現が含まれています。"
+
+# 対話の到達点に応じたフィードバック（最終的な段階ではなく、一度でも到達したか）
+outcome_feedback:
+  honest: { kind: good, message: 相談者が本音を話すところまで信頼関係を築けました。 }
+  resistant: { kind: improve, message: 相談者が反発してしまう場面がありました。 }
