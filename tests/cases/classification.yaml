@@ -1,0 +1,28 @@
+# 発話分類のテストケース（担当: テスト・評価）
+# キーワード辞書を変更したら pytest で全件通ることを確認する。
+# 新しい言い回しを見つけたら、ここにケースを追加していく。
+
+- text: それはつらかったですね。
+  label: empathy
+- text: 毎日遅くまで働いていて、大変なんですね。
+  label: empathy
+- text: つまり、仕事を断れないということですか。
+  label: paraphrase
+- text: 上司に頼まれると断れないんですね。
+  label: paraphrase
+- text: 具体的にはどんなことがあったんですか？
+  label: probe
+- text: いつからそう感じていますか？
+  label: probe
+- text: それは誰に言われたんですか？
+  label: probe
+- text: 上司に相談してみたらどうですか。
+  label: advice
+- text: もっと早く帰るようにしたほうがいいですよ。
+  label: advice
+- text: それはちょっと気にしすぎだと思います。
+  label: criticism
+- text: 仕事なんだから我慢しないと。
+  label: criticism
+- text: なるほど。
+  label: other

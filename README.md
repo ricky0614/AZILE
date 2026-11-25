@@ -1,8 +1,19 @@
 # AZILE
 
-複数人（＋各自の Claude Code / Codex 等のAIエージェント）で共同開発するアプリケーションのリポジトリです。
+相談対応（傾聴）を練習するための対話トレーニングシステムです。
+システムが相談者役、あなたが聞き手役になって対話し、終了後に対応を項目ごとに評価・フィードバックします。
+分類・反応・評価はすべてルールベースで、評価の理由を具体的に示します。
 
-## はじめに
+## 動かし方
+```bash
+pip install -r requirements-dev.txt
+```
+```bash
+streamlit run app.py
+```
+ブラウザで http://localhost:8501 が開きます。テストは `pytest` で実行します。
+
+## 開発に参加する
 1. リポジトリを clone する
 2. `CONTRIBUTING.md` のブランチ運用・PRルールを確認する
 3. AIエージェントを使う場合、エージェントは `AGENTS.md`（Claude Code は `CLAUDE.md` 経由）を読み込みます
@@ -11,4 +22,4 @@
 - [docs/onboarding.md](docs/onboarding.md) — **最初に読む**: メンバー接続手順（Claude Code / Codex 等）
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 開発フロー・ブランチ・コミット規約
 - [AGENTS.md](AGENTS.md) — AIエージェント向けの共通ルール
-- [docs/architecture.md](docs/architecture.md) — 技術スタック・構成（未決定事項あり）
+- [docs/architecture.md](docs/architecture.md) — 構成・データの流れ・担当

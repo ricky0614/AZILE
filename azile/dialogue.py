@@ -1,0 +1,63 @@
+"""対話設計: 相談者の内部状態（信頼度・感情・段階）の更新。
+
+ルールは data/dialogue_rules.yaml に従う。
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from azile.knowledge import DialogueRules
+from azile.models import Classification, ConsultantState, Label, Stage
+
+
+def _clamp(value: int, low: int, high: int) -> int:
+    return max(low, min(high, value))
+
+
+class DialogueManager:
+    def __init__(self, rules: DialogueRules):
+        self.rules = rules
+
+    def initial_state(self) -> ConsultantState:
+        trust = self.rules.initial_trust
+        return ConsultantState(
+            trust=trust,
+            emotion=self.rules.initial_emotion,
+            stage=self.decide_stage(trust),
+        )
+
+    def is_early_advice(self, classification: Classification, state: ConsultantState) -> bool:
+        """信頼関係ができる前の助言かどうか。"""
+        return (
+            classification.label == Label.ADVICE
+            and state.trust < self.rules.early_advice_trust_below
+        )
+
+    def decide_stage(self, trust: int) -> Stage:
+        for rule in self.rules.stages:
+            if rule.matches(trust):
+                return rule.stage
+        return Stage.GUARDED
+
+    def next_state(self, state: ConsultantState, classification: Classification) -> ConsultantState:
+        effect = self.rules.effects.get(classification.label)
+        d_trust = effect.trust if effect else 0
+        d_emotion = effect.emotion if effect else 0
+        if self.is_early_advice(classification, state):
+            d_trust += self.rules.early_advice_effect.trust
+            d_emotion += self.rules.early_advice_effect.emotion
+
+        trust = _clamp(state.trust + d_trust, 0, 100)
+        emotion = _clamp(state.emotion + d_emotion, -100, 100)
+        # TODO(対話設計): 段階の遷移条件を感情や直近の発話履歴も考慮するよう拡張
+        return replace(
+            state,
+            trust=trust,
+            emotion=emotion,
+            stage=self.decide_stage(trust),
+            turn=state.turn + 1,
+        )
+
+    def is_finished(self, state: ConsultantState) -> bool:
+        return state.turn >= self.rules.max_turns

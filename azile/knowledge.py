@@ -1,0 +1,173 @@
+"""知識ベース（data/ 配下の YAML）の読み込み。
+
+シナリオ・キーワード辞書・状態変化ルール・評価ルールはプログラムと分けて
+data/ で管理する。ここではそれを読み込んで型付きのオブジェクトにする。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from azile.models import Label, Stage
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+def _load_yaml(path: Path) -> dict[str, Any]:
+    with path.open(encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+# ---------------------------------------------------------------- キーワード辞書
+
+
+@dataclass
+class KeywordEntry:
+    label: Label
+    priority: int
+    keywords: list[str]
+
+
+def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
+    """priority の昇順に並べたキーワード辞書を返す。"""
+    raw = _load_yaml(path or DATA_DIR / "keywords.yaml")
+    entries = [
+        KeywordEntry(label=Label(name), priority=v["priority"], keywords=v["keywords"])
+        for name, v in raw["labels"].items()
+    ]
+    return sorted(entries, key=lambda e: e.priority)
+
+
+# ---------------------------------------------------------------- 状態変化ルール
+
+
+@dataclass
+class Effect:
+    trust: int = 0
+    emotion: int = 0
+
+
+@dataclass
+class StageRule:
+    stage: Stage
+    trust_below: int | None = None
+    trust_at_least: int | None = None
+
+    def matches(self, trust: int) -> bool:
+        if self.trust_below is not None and not trust < self.trust_below:
+            return False
+        if self.trust_at_least is not None and not trust >= self.trust_at_least:
+            return False
+        return True
+
+
+@dataclass
+class DialogueRules:
+    initial_trust: int
+    initial_emotion: int
+    effects: dict[Label, Effect]
+    early_advice_trust_below: int
+    early_advice_effect: Effect
+    stages: list[StageRule]
+    max_turns: int
+
+
+def load_dialogue_rules(path: Path | None = None) -> DialogueRules:
+    raw = _load_yaml(path or DATA_DIR / "dialogue_rules.yaml")
+    return DialogueRules(
+        initial_trust=raw["initial"]["trust"],
+        initial_emotion=raw["initial"]["emotion"],
+        effects={Label(k): Effect(**v) for k, v in raw["effects"].items()},
+        early_advice_trust_below=raw["early_advice"]["trust_below"],
+        early_advice_effect=Effect(**raw["early_advice"]["effect"]),
+        stages=[
+            StageRule(
+                stage=Stage(s["stage"]),
+                trust_below=s.get("trust_below"),
+                trust_at_least=s.get("trust_at_least"),
+            )
+            for s in raw["stages"]
+        ],
+        max_turns=raw["max_turns"],
+    )
+
+
+# ---------------------------------------------------------------- 評価ルール
+
+
+@dataclass
+class CategoryRule:
+    key: str
+    name: str
+    max_score: int
+    type: str  # "ratio" | "penalty"
+    good: str
+    improve: str
+    labels: list[Label] = field(default_factory=list)
+    full_ratio: float = 1.0
+    target: str = "labels"  # penalty のみ: "labels" | "early_advice"
+    per_occurrence: int = 0
+
+
+@dataclass
+class EvaluationRules:
+    good_at: float
+    improve_below: float
+    categories: list[CategoryRule]
+    turn_feedback: dict[str, str]
+    outcome_feedback: dict[Stage, dict[str, str]]
+
+
+def load_evaluation_rules(path: Path | None = None) -> EvaluationRules:
+    raw = _load_yaml(path or DATA_DIR / "evaluation_rules.yaml")
+    categories = []
+    for c in raw["categories"]:
+        c = dict(c)
+        c["labels"] = [Label(lbl) for lbl in c.get("labels", [])]
+        categories.append(CategoryRule(**c))
+    return EvaluationRules(
+        good_at=raw["good_at"],
+        improve_below=raw["improve_below"],
+        categories=categories,
+        turn_feedback=raw.get("turn_feedback", {}),
+        outcome_feedback={Stage(k): v for k, v in raw.get("outcome_feedback", {}).items()},
+    )
+
+
+# ---------------------------------------------------------------- シナリオ
+
+
+@dataclass
+class Scenario:
+    id: str
+    title: str
+    description: str
+    consultant_name: str
+    consultant_profile: str
+    opening: str
+    stage_entry: dict[Stage, str]
+    # responses[段階][ラベル or "default"] = 返答候補
+    responses: dict[Stage, dict[str, list[str]]]
+
+
+def load_scenario(path: Path) -> Scenario:
+    raw = _load_yaml(path)
+    return Scenario(
+        id=raw["id"],
+        title=raw["title"],
+        description=raw["description"],
+        consultant_name=raw["consultant"]["name"],
+        consultant_profile=raw["consultant"]["profile"],
+        opening=raw["opening"],
+        stage_entry={Stage(k): v for k, v in raw.get("stage_entry", {}).items()},
+        responses={Stage(k): v for k, v in raw["responses"].items()},
+    )
+
+
+def load_all_scenarios(directory: Path | None = None) -> list[Scenario]:
+    directory = directory or DATA_DIR / "scenarios"
+    return [load_scenario(p) for p in sorted(directory.glob("*.yaml"))]
