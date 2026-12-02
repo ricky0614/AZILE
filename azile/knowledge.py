@@ -31,6 +31,7 @@ class KeywordEntry:
     priority: int
     keywords: list[str]
     negations: list[str] = field(default_factory=list)
+    negations_right_after: list[str] = field(default_factory=list)
     negated_label: Label | None = None
     exclude: list[str] = field(default_factory=list)
 
@@ -44,6 +45,7 @@ def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
             priority=v["priority"],
             keywords=v["keywords"],
             negations=v.get("negations", []),
+            negations_right_after=v.get("negations_right_after", []),
             negated_label=Label(v["negated_label"]) if v.get("negated_label") else None,
             exclude=v.get("exclude", []),
         )

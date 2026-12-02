@@ -111,3 +111,15 @@
   label: empathy
 - text: 寂しくなりますよね。
   label: empathy
+# 気持ちの言葉を打ち消す発話は共感ではなく否定・批判
+- text: そんなにつらくないでしょ。
+  label: criticism
+- text: 大変じゃないよ、普通のことだよ。
+  label: criticism
+- text: 別に疲れてないでしょ。
+  label: criticism
+# 離れた「ない」や問いかけは打ち消しにしない
+- text: つらいのは無理もないです。
+  label: empathy
+- text: つらくないですか？
+  label: empathy
