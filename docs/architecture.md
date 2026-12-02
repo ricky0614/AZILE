@@ -30,23 +30,27 @@
 `session.py` がこれらをまとめ、`app.py`（画面）とテストは `Session` だけを使う。
 
 ## ディレクトリ構成と担当
-| パス | 内容 | 担当（企画書の分担） |
+| パス | 内容 | 実装担当 |
 |------|------|----------------------|
 | `azile/models.py` | 共通の型（ラベル・状態・評価結果）**※全員に影響** | 全員で合意して変更 |
-| `azile/classifier.py` | 発話の分類 | 入力理解 |
-| `azile/dialogue.py` | 相談者の状態更新・段階遷移 | 対話設計 |
-| `azile/responder.py` | 返答文の選択 | 応答生成・UI |
-| `azile/evaluator.py` | 採点・フィードバック | 知識ベース／テスト・評価 |
-| `azile/knowledge.py` | YAML の読み込み | 知識ベース |
-| `azile/session.py` | 全体のつなぎ | 対話設計 |
-| `app.py` | 画面 | 応答生成・UI |
-| `data/keywords.yaml` | 分類のキーワード辞書 | 知識ベース／入力理解 |
-| `data/dialogue_rules.yaml` | 信頼度・感情の変化、段階の条件 | 対話設計 |
-| `data/evaluation_rules.yaml` | 評価項目・配点・フィードバック文 | 知識ベース |
-| `data/scenarios/*.yaml` | シナリオ（相談者の設定・返答文） | 知識ベース |
-| `tests/` | テスト（`tests/cases/` に発話と期待ラベル） | テスト・評価 |
+| `azile/classifier.py` | 発話の分類 | 李宓庭 |
+| `azile/dialogue.py` | 相談者の状態更新・段階遷移 | 尾鷲春門 |
+| `azile/responder.py` | 返答文の選択 | 共通仕様。変更時はシナリオ担当と統合担当に相談 |
+| `azile/evaluator.py` | 採点・フィードバック | 向日創 |
+| `azile/knowledge.py` | YAML の読み込み | 共通基盤。変更時は大東陸人が調整 |
+| `azile/session.py` | 全体のつなぎ | 大東陸人 |
+| `app.py` | 画面 | 平井佑樹 |
+| `data/keywords.yaml` | 分類のキーワード辞書 | 李宓庭 |
+| `data/dialogue_rules.yaml` | 信頼度・感情の変化、段階の条件 | 尾鷲春門 |
+| `data/evaluation_rules.yaml` | 評価項目・配点・フィードバック文 | 向日創 |
+| `data/scenarios/*.yaml` | シナリオ（相談者の設定・返答文） | 阿部勝寿 |
+| `tests/test_classifier.py`, `tests/cases/classification.yaml` | 分類テスト | 李宓庭 |
+| `tests/test_dialogue.py` | 状態更新テスト | 尾鷲春門 |
+| `tests/test_session.py` | セッション結合テスト | 大東陸人 |
+| `tests/test_evaluator.py` | 採点・フィードバックテスト | 向日創 |
+| `tests/test_data.py` | YAML 形式テスト | 阿部勝寿（追加シナリオの検証） |
 
-担当はあくまで目安です。
+作業内容と完了条件は [`docs/team-work-plan.md`](team-work-plan.md) に記載します。`models.py` と公開インターフェースの変更は、先にチームで合意してください。
 
 ## 相談者の段階（`dialogue_rules.yaml` で調整）
 | 段階 | 条件（初期値） | 振る舞い |
