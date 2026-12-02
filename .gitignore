@@ -19,6 +19,7 @@ __pycache__/
 
 # AI agent local settings
 .claude/settings.local.json
+local-references/knowledge/
 
 # tools
 .pytest_cache/
