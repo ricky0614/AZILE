@@ -10,3 +10,4 @@
 | | smukahi | （未定） | | |
 | | mdnt1106 | Codex | 応答生成・UI | ✅ |
 | | waimi0228 | Claude | | |
+| | ownm-5963 | Claude Code | | |
