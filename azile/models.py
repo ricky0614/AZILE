@@ -62,6 +62,8 @@ class Classification:
 
     label: Label
     matched_keywords: list[str] = field(default_factory=list)
+    # 複合発話で実際に検出した全ラベル。label は優先順位で選んだ主ラベル。
+    matched_labels: list[Label] = field(default_factory=list)
 
 
 @dataclass

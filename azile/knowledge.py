@@ -68,11 +68,17 @@ class StageRule:
     stage: Stage
     trust_below: int | None = None
     trust_at_least: int | None = None
+    emotion_below: int | None = None
+    emotion_at_least: int | None = None
 
-    def matches(self, trust: int) -> bool:
+    def matches(self, trust: int, emotion: int = 0) -> bool:
         if self.trust_below is not None and not trust < self.trust_below:
             return False
         if self.trust_at_least is not None and not trust >= self.trust_at_least:
+            return False
+        if self.emotion_below is not None and not emotion < self.emotion_below:
+            return False
+        if self.emotion_at_least is not None and not emotion >= self.emotion_at_least:
             return False
         return True
 
@@ -101,6 +107,8 @@ def load_dialogue_rules(path: Path | None = None) -> DialogueRules:
                 stage=Stage(s["stage"]),
                 trust_below=s.get("trust_below"),
                 trust_at_least=s.get("trust_at_least"),
+                emotion_below=s.get("emotion_below"),
+                emotion_at_least=s.get("emotion_at_least"),
             )
             for s in raw["stages"]
         ],

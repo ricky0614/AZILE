@@ -59,6 +59,11 @@ class Session:
     def finished(self) -> bool:
         return self.dialogue.is_finished(self.state)
 
+    @property
+    def max_turns(self) -> int:
+        """画面側へ公開する対話上限。内部のルールオブジェクトは直接触らせない。"""
+        return self.knowledge.dialogue_rules.max_turns
+
     def send(self, user_text: str) -> Turn:
         """ユーザの発話を受け取り、相談者の返答を返す。"""
         if self.finished:
