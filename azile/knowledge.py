@@ -30,13 +30,23 @@ class KeywordEntry:
     label: Label
     priority: int
     keywords: list[str]
+    negations: list[str] = field(default_factory=list)
+    negated_label: Label | None = None
+    exclude: list[str] = field(default_factory=list)
 
 
 def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
     """priority の昇順に並べたキーワード辞書を返す。"""
     raw = _load_yaml(path or DATA_DIR / "keywords.yaml")
     entries = [
-        KeywordEntry(label=Label(name), priority=v["priority"], keywords=v["keywords"])
+        KeywordEntry(
+            label=Label(name),
+            priority=v["priority"],
+            keywords=v["keywords"],
+            negations=v.get("negations", []),
+            negated_label=Label(v["negated_label"]) if v.get("negated_label") else None,
+            exclude=v.get("exclude", []),
+        )
         for name, v in raw["labels"].items()
     ]
     return sorted(entries, key=lambda e: e.priority)

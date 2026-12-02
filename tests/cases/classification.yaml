@@ -81,3 +81,33 @@
   label: advice
 - text: 上司に相談してみたらどうですか？
   label: advice
+
+# ---- 発話分類部（classifier.py）の改良で正しく分類できるようになったケース ----
+# 否定形: 否定・批判の言葉を打ち消して、相手を受け止めている
+- text: 気にしすぎなんかじゃないですよ。
+  label: empathy
+- text: あなたのせいじゃないですよ。
+  label: empathy
+- text: それは甘えだとは思いません。
+  label: empathy
+# 反語（「〜じゃない？」「〜じゃないですか」）は否定・批判のまま
+- text: ちょっと気にしすぎじゃない？
+  label: criticism
+- text: それって甘えじゃないの
+  label: criticism
+# 「〜なくていい」は受容
+- text: 無理に頑張らなくていいんですよ。
+  label: empathy
+# 相談者の迷いの言い換えは助言にしない
+- text: 休むべきか迷っているんですね。
+  label: paraphrase
+# カタカナ・全角の表記ゆれ
+- text: ツラいですよね。
+  label: empathy
+- text: 具体的に教えてもらえますか？
+  label: probe
+# 活用形（janome で原形にして照合）
+- text: 悔しくて眠れなかったんですね。
+  label: empathy
+- text: 寂しくなりますよね。
+  label: empathy

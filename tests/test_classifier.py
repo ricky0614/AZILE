@@ -23,3 +23,21 @@ def test_classification_cases(classifier, case):
 def test_priority_criticism_over_empathy(classifier):
     # 「大変」(共感) と「気にしすぎ」(否定) を両方含む場合は否定を優先
     assert classifier.classify("大変だろうけど気にしすぎだよ").label == Label.CRITICISM
+
+
+def test_negated_criticism_becomes_empathy(classifier):
+    # 否定された批判語は negated_label（共感）として数える
+    result = classifier.classify("あなたのせいじゃないですよ")
+    assert result.label == Label.EMPATHY
+    assert result.matched_keywords == ["あなたのせい"]
+
+
+def test_find_labels_returns_all_hits(classifier):
+    # 複数のラベルに当たる場合は、当たったものをすべて確認できる
+    hits = classifier.find_labels("大変だろうけど気にしすぎだよ")
+    assert set(hits) == {Label.CRITICISM, Label.EMPATHY}
+
+
+def test_base_form_matching(classifier):
+    # 「苦しく」は辞書にないが、原形「苦しい」で当たる
+    assert classifier.classify("苦しくなりますよね").matched_keywords == ["苦しい"]
