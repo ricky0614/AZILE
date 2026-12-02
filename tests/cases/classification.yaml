@@ -26,3 +26,58 @@
   label: criticism
 - text: なるほど。
   label: other
+
+# ---- 分類ルール定義（docs/classification_rules.md）で追加したケース ----
+# 共感・受容
+- text: 一人で抱えて、苦しかったでしょう。
+  label: empathy
+- text: ここまでよく頑張ってきましたね。
+  label: empathy
+- text: 話してくれてありがとうございます。
+  label: empathy
+- text: 先が見えないと不安になりますよね。
+  label: empathy
+# 確認・言い換え
+- text: 眠れない日が続いているわけですね。
+  label: paraphrase
+- text: 周りに迷惑をかけたくないと思っているのですね。
+  label: paraphrase
+- text: 要するに、相談できる人がいないと。
+  label: paraphrase
+# 掘り下げ質問
+- text: そのとき、どう感じましたか？
+  label: probe
+- text: 差し支えなければ、きっかけを教えてもらえますか。
+  label: probe
+- text: なんでそう思ったんですか
+  label: probe
+- text: それで、そのあとは？
+  label: probe
+# 助言
+- text: 少し休んでみてはどうでしょう。
+  label: advice
+- text: 嫌なら断ればいいよ。
+  label: advice
+- text: 一度病院に行くべきだと思います。
+  label: advice
+# 否定・批判
+- text: そんなことで悩むなんて甘えだよ。
+  label: criticism
+- text: それは言い訳でしょう。
+  label: criticism
+- text: みんなそうやって頑張ってるんだから。
+  label: criticism
+# その他（あいづち・挨拶など）
+- text: はい。
+  label: other
+- text: うんうん。
+  label: other
+- text: こんにちは。
+  label: other
+# 複数のラベルに当たる場合は priority の小さいほうを採用
+- text: つらかったですね。どうして休めなかったんですか？
+  label: probe
+- text: 大変でしたね。でも休んだほうがいいですよ。
+  label: advice
+- text: 上司に相談してみたらどうですか？
+  label: advice
