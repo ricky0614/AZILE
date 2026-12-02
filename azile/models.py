@@ -72,12 +72,14 @@ class ConsultantState:
 
     trust: 信頼度 0〜100（高いほど心を開く）
     emotion: 感情 -100〜100（マイナス=不快・苛立ち、プラス=安心）
+    recent_labels: 直近の聞き手の発話ラベル（古い順）。対話履歴ルールが参照する
     """
 
     trust: int = 30
     emotion: int = 0
     stage: Stage = Stage.GUARDED
     turn: int = 0
+    recent_labels: tuple[Label, ...] = ()
 
 
 @dataclass

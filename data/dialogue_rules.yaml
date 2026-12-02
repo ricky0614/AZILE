@@ -34,5 +34,40 @@ stages:
     trust_at_least: 50
   - stage: guarded
 
+# 直近の発話履歴を使うルール（設計: docs/dialogue-history-design.md）
+# ラベルは各発話の主ラベル（分類結果の label）で数える。
+history:
+  # 直近何往復分のラベルを覚えるか（今回の発話を含む）
+  window: 3
+
+  # 同じ受容的な応答を続けると効き目が薄れる（相槌の繰り返し）。
+  # 連続1回目, 2回目, 3回目, 4回目以降の effects の割合（%）
+  repetition:
+    labels: [empathy, paraphrase, probe]
+    percent_by_streak: [100, 100, 50, 0]
+
+  # 同じ種類の発話が続いたときの追加効果（effects に加算）
+  streaks:
+    - labels: [probe]        # 質問攻め
+      at_least: 3
+      effect: { trust: 0, emotion: -5 }
+
+  # 受け止めてから聞く・助言すると効果が上がる（直前の発話が after のとき加算）
+  follow_up:
+    after: [empathy, paraphrase]
+    labels: [probe, advice]
+    effect: { trust: 3, emotion: 3 }
+
+  # 直近 window 内に批判があると、本音（honest）には進まず opening_up に留まる
+  criticism_memory:
+    labels: [criticism]
+    blocked_stage: honest
+    fallback_stage: opening_up
+
+  # 反発（resistant）から抜けるには、受容的な応答が続けて必要
+  resistant_exit:
+    labels: [empathy, paraphrase]
+    consecutive: 2
+
 # この往復数に達したら対話終了
 max_turns: 12
