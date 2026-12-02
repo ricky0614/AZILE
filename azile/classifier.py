@@ -137,7 +137,15 @@ class Classifier:
         hits = self.find_labels(text)
         if hits:
             label = min(hits, key=lambda lbl: self._priority.get(lbl, len(self._priority) + 1))
-            return Classification(label=label, matched_keywords=hits[label])
+            matched_labels = sorted(
+                hits,
+                key=lambda lbl: self._priority.get(lbl, len(self._priority) + 1),
+            )
+            return Classification(
+                label=label,
+                matched_keywords=hits[label],
+                matched_labels=matched_labels,
+            )
         if normalize(text).endswith(_QUESTION_ENDINGS):
-            return Classification(label=Label.PROBE)
-        return Classification(label=Label.OTHER)
+            return Classification(label=Label.PROBE, matched_labels=[Label.PROBE])
+        return Classification(label=Label.OTHER, matched_labels=[Label.OTHER])

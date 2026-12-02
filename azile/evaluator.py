@@ -22,13 +22,15 @@ class Evaluator:
     def _matches(self, rule: CategoryRule, turn: Turn) -> bool:
         if rule.type == "penalty" and rule.target == "early_advice":
             return self._is_early_advice(turn)
-        return turn.classification.label in rule.labels
+        labels = set(turn.classification.matched_labels or [turn.classification.label])
+        return bool(labels.intersection(rule.labels))
 
     def _score(self, rule: CategoryRule, turns: list[Turn]) -> int:
+        # 対話が空なら「助言しなかった／批判しなかった」ことへの加点もしない。
+        if not turns:
+            return 0
         hits = sum(1 for t in turns if self._matches(rule, t))
         if rule.type == "ratio":
-            if not turns:
-                return 0
             ratio = hits / len(turns)
             return round(rule.max_score * min(ratio / rule.full_ratio, 1.0))
         if rule.type == "penalty":
@@ -61,12 +63,21 @@ class Evaluator:
     def _turn_feedback(self, turns: list[Turn]) -> list[Feedback]:
         templates = self.rules.turn_feedback
         result = []
+        praised_labels: set[Label] = set()
+        positive_labels = (Label.EMPATHY, Label.PARAPHRASE, Label.PROBE)
         for t in turns:
             n = t.index + 1
+            labels = set(t.classification.matched_labels or [t.classification.label])
             if "early_advice" in templates and self._is_early_advice(t):
                 result.append(Feedback("improve", templates["early_advice"].format(n=n), t.index))
-            if "criticism" in templates and t.classification.label == Label.CRITICISM:
+            if "criticism" in templates and Label.CRITICISM in labels:
                 result.append(Feedback("improve", templates["criticism"].format(n=n), t.index))
+            if Label.CRITICISM not in labels:
+                for label in positive_labels:
+                    key = f"good_{label.value}"
+                    if label in labels and label not in praised_labels and key in templates:
+                        result.append(Feedback("good", templates[key].format(n=n), t.index))
+                        praised_labels.add(label)
         return result
 
     def _outcome_feedback(self, turns: list[Turn]) -> list[Feedback]:

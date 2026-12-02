@@ -61,6 +61,9 @@ categories:
 turn_feedback:
   early_advice: "{n}回目の発言：信頼関係ができる前に助言しています。"
   criticism: "{n}回目の発言：相手を否定・批判する表現が含まれています。"
+  good_empathy: "{n}回目の発言で、相談者の気持ちを受け止めています。"
+  good_paraphrase: "{n}回目の発言で、相談者の話を言い換えて確認しています。"
+  good_probe: "{n}回目の発言で、相談者が話を続けやすい質問をしています。"
 
 # 対話の到達点に応じたフィードバック（最終的な段階ではなく、一度でも到達したか）
 outcome_feedback:

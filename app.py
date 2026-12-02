@@ -39,14 +39,17 @@ with st.sidebar:
 session: Session = st.session_state.session
 
 with st.sidebar:
+    hide_training_cues = st.toggle("練習モード（状態・分類を隠す）")
     st.caption(f"**{scenario.consultant_name}**：{scenario.consultant_profile}")
     st.divider()
-    st.subheader("相談者の状態")
-    st.progress(session.state.trust / 100, text=f"信頼度 {session.state.trust}")
-    st.progress((session.state.emotion + 100) / 200, text=f"感情 {session.state.emotion}")
-    st.write(f"段階：{session.state.stage.display_name}")
-    st.write(f"やりとり：{session.state.turn} / {session.dialogue.rules.max_turns}")
-    # TODO(UI): 練習中は状態を隠すモードを用意する
+    if hide_training_cues:
+        st.caption("練習モード中は相談者の状態と発話分類を表示しません。")
+    else:
+        st.subheader("相談者の状態")
+        st.progress(session.state.trust / 100, text=f"信頼度 {session.state.trust}")
+        st.progress((session.state.emotion + 100) / 200, text=f"感情 {session.state.emotion}")
+        st.write(f"段階：{session.state.stage.display_name}")
+        st.write(f"やりとり：{session.state.turn} / {session.max_turns}")
 
 # ---------------------------------------------------------------- 対話
 st.title("AZILE 傾聴トレーニング")
@@ -58,8 +61,12 @@ with st.chat_message("assistant", avatar="🧑"):
 for turn in session.turns:
     with st.chat_message("user"):
         st.write(turn.user_text)
-        st.caption(f"分類：{turn.classification.label.display_name}")
-    avatar = "😠" if turn.state_after.stage == Stage.RESISTANT else "🧑"
+        if not hide_training_cues:
+            all_labels = "・".join(
+                label.display_name for label in turn.classification.matched_labels
+            )
+            st.caption(f"主分類：{turn.classification.label.display_name}（検出：{all_labels}）")
+    avatar = "😠" if not hide_training_cues and turn.state_after.stage == Stage.RESISTANT else "🧑"
     with st.chat_message("assistant", avatar=avatar):
         st.write(turn.reply)
 

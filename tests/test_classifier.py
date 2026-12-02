@@ -38,6 +38,12 @@ def test_find_labels_returns_all_hits(classifier):
     assert set(hits) == {Label.CRITICISM, Label.EMPATHY}
 
 
+def test_classification_keeps_all_labels_for_evaluation(classifier):
+    result = classifier.classify("つらかったですね。どうして休めなかったんですか？")
+    assert result.label == Label.PROBE
+    assert result.matched_labels == [Label.PROBE, Label.EMPATHY]
+
+
 def test_base_form_matching(classifier):
     # 「苦しく」は辞書にないが、原形「苦しい」で当たる
     assert classifier.classify("苦しくなりますよね").matched_keywords == ["苦しい"]

@@ -21,22 +21,21 @@ class DialogueManager:
 
     def initial_state(self) -> ConsultantState:
         trust = self.rules.initial_trust
+        emotion = self.rules.initial_emotion
         return ConsultantState(
             trust=trust,
-            emotion=self.rules.initial_emotion,
-            stage=self.decide_stage(trust),
+            emotion=emotion,
+            stage=self.decide_stage(trust, emotion),
         )
 
     def is_early_advice(self, classification: Classification, state: ConsultantState) -> bool:
         """信頼関係ができる前の助言かどうか。"""
-        return (
-            classification.label == Label.ADVICE
-            and state.trust < self.rules.early_advice_trust_below
-        )
+        labels = set(classification.matched_labels or [classification.label])
+        return Label.ADVICE in labels and state.trust < self.rules.early_advice_trust_below
 
-    def decide_stage(self, trust: int) -> Stage:
+    def decide_stage(self, trust: int, emotion: int = 0) -> Stage:
         for rule in self.rules.stages:
-            if rule.matches(trust):
+            if rule.matches(trust, emotion):
                 return rule.stage
         return Stage.GUARDED
 
@@ -55,7 +54,7 @@ class DialogueManager:
             state,
             trust=trust,
             emotion=emotion,
-            stage=self.decide_stage(trust),
+            stage=self.decide_stage(trust, emotion),
             turn=state.turn + 1,
         )
 
