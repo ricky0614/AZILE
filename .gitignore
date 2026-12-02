@@ -25,3 +25,6 @@ local-references/knowledge/
 .pytest_cache/
 .ruff_cache/
 .streamlit/secrets.toml
+
+# User-local reference materials (do not commit)
+/local-references/
