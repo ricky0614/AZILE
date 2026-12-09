@@ -34,4 +34,5 @@ ruff check . && ruff format .         # リント・整形
 - 依存パッケージを追加・変更したら `requirements.txt`（開発用は `requirements-dev.txt`）に書き、PR に明記する
 - 分類のルールを変えたら `tests/cases/classification.yaml` のケースが全件通ることを確認する
   （分類ルールの説明: `docs/classification_rules.md`）
+- シナリオの書き方（facts / topics / min_trust など）は `docs/scenario_guide.md` を参照
 - 新しいシナリオを追加したら `pytest`（`tests/test_data.py` が形式をチェックする）を実行する
