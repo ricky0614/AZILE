@@ -80,6 +80,16 @@ def test_empty_dialogue(evaluator):
     assert [f for f in result.feedback if f.turn_index is not None] == []
 
 
+def test_empty_dialogue_does_not_claim_advice_or_criticism(evaluator):
+    # 発話がないのに「助言が早い」「批判があった」と指摘しない。割合の項目は改善を促す
+    messages = {f.message for f in evaluator.evaluate([]).feedback}
+    for rule in RULES.categories:
+        if rule.type == "penalty":
+            assert rule.improve not in messages
+        else:
+            assert rule.improve in messages
+
+
 # ---------------------------------------------------------------- 割合で採点する項目
 
 

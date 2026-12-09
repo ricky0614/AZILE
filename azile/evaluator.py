@@ -44,6 +44,10 @@ class Evaluator:
         for rule in self.rules.categories:
             score = self._score(rule, turns)
             categories.append(CategoryScore(rule.key, rule.name, score, rule.max_score))
+            # 発話がないときの減点項目の 0 点は「助言した／批判した」結果ではないので、
+            # 「早すぎる助言がありました」のような事実と違う指摘を出さない。
+            if not turns and rule.type == "penalty":
+                continue
             ratio = score / rule.max_score if rule.max_score else 0
             if ratio >= self.rules.good_at:
                 feedback.append(Feedback("good", rule.good))
