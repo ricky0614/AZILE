@@ -1,0 +1,98 @@
+"""応答生成: 聞かれたことに答える・繰り返さない・心を開くまで話さない、の確認。"""
+
+import pytest
+
+from azile.knowledge import load_all_scenarios
+from azile.responder import is_backchannel, is_closed_question
+from azile.session import Knowledge, Session
+
+SCENARIOS = {s.id: s for s in load_all_scenarios()}
+
+
+def _session(scenario_id="university_friendship"):
+    return Session(scenario=SCENARIOS[scenario_id], knowledge=Knowledge.load_default())
+
+
+def _fact(session, fact_id):
+    return session.scenario.fact(fact_id)
+
+
+def test_answers_the_topic_that_was_asked():
+    s = _session()
+    turn = s.send("いつ頃からそう感じていますか？")
+    assert _fact(s, "since").text in turn.reply
+
+
+def test_closed_question_gets_short_answer():
+    s = _session()
+    turn = s.send("喧嘩をしたわけではない、ということですか？")
+    assert turn.reply.startswith(_fact(s, "fight").short)
+
+
+def test_holds_back_when_trust_is_not_enough():
+    s = _session()
+    turn = s.send("連絡は取っていますか？")
+    assert turn.reply == _fact(s, "chat").hold
+    assert "chat" not in s.responder.revealed
+
+
+def test_asking_again_refers_to_what_was_said():
+    s = _session()
+    s.send("いつ頃からそう感じていますか？")
+    turn = s.send("それはいつからでしたっけ？")
+    assert turn.reply.startswith("さっきも話しましたけど、")
+
+
+def test_paraphrase_of_known_fact_is_confirmed():
+    s = _session("work_stress")
+    s.send("いつ頃からですか？")
+    turn = s.send("4月から、ということなんですね。")
+    assert "さっきも" not in turn.reply
+
+
+def test_question_is_answered_even_when_stage_changes():
+    s = _session()
+    for text in ["それはつらかったですね。", "もう少し詳しく教えてください。"]:
+        s.send(text)
+    before = s.state.stage
+    turn = s.send("喧嘩をしたわけではない、ということですか？")
+    assert turn.state_after.stage != before  # 心を開いた瞬間
+    assert turn.reply.startswith(_fact(s, "fight").short)
+
+
+@pytest.mark.parametrize("scenario_id", SCENARIOS)
+@pytest.mark.parametrize(
+    "text",
+    ["具体的にはどんなことがあったんですか？", "それはつらかったですね。", "うん", "なるほど。"],
+)
+def test_same_input_never_gets_the_same_reply_twice_in_a_row(scenario_id, text):
+    s = _session(scenario_id)
+    replies = [s.send(text).reply for _ in range(s.max_turns)]
+    for prev, nxt in zip(replies, replies[1:], strict=False):
+        assert prev != nxt
+
+
+@pytest.mark.parametrize("scenario_id", SCENARIOS)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "具体的にはどんなことがあったんですか？",
+        "もう少し詳しく教えてください。",
+        "それはつらかったですね。",
+        "大変でしたね。",
+        "なるほど。",
+    ],
+)
+def test_generic_listening_phrases_do_not_hit_specific_topics(scenario_id, text):
+    """よくある聞き方が、特定の話題に誤って当たらない（「具体的」の「体」など）。"""
+    s = _session(scenario_id)
+    assert s.responder.asked_facts(text) == []
+
+
+def test_helpers():
+    assert is_closed_question("毎日遅いんですか？")
+    assert not is_closed_question("どんなことがあったんですか？")
+    assert not is_closed_question("それはつらかったですね。")
+    assert is_backchannel("うん")
+    assert is_backchannel("なるほど。")
+    assert not is_backchannel("なるほど、それは大変でしたね。")

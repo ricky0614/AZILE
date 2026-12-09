@@ -15,6 +15,10 @@ effects:
   criticism:  { trust: -20, emotion: -25 }
   other:      { trust: -2,  emotion: 0 }
 
+# 主ラベル以外に「共感・確認・掘り下げ」も含む発話へのおまけ（含まれるラベル1つごとに加算）
+# 例:「つらいですね。具体的にはどんなことが？」→ 主ラベル probe の +5 に、empathy 分のおまけ
+extra_label_bonus: { trust: 4, emotion: 4 }
+
 # 信頼関係ができる前の助言は逆効果（effects に加算される）
 early_advice:
   trust_below: 60

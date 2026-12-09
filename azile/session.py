@@ -71,7 +71,7 @@ class Session:
         classification = self.classifier.classify(user_text)
         before = self.state
         after = self.dialogue.next_state(before, classification)
-        reply = self.responder.reply(classification, before, after)
+        reply = self.responder.reply(classification, before, after, user_text)
         turn = Turn(len(self.turns), user_text, classification, reply, before, after)
         self.turns.append(turn)
         self.state = after
