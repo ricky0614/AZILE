@@ -1,0 +1,123 @@
+# 評価（ルーブリック）の想定対話ケース（担当: 評価・品質）
+#
+# 聞き手のタイプごとに対話例を用意し、人が見て妥当と考える点数の範囲と
+# 出るべき／出てはいけないフィードバックを書く。全シナリオで同じ対話を流して確認する。
+#
+#   total: [下限, 上限]      … 合計点（100 点満点）の妥当な範囲
+#   improve: [項目key]       … 改善フィードバックが出るべき評価項目
+#   good: [項目key]          … よい点として出るべき評価項目
+#   not_good: [項目key]      … よい点として出てはいけない評価項目
+#   improve_turns: [n]       … 「n回目の発言：」の改善指摘が出る発言（この集合と一致すること）
+#   known_issue: 理由        … 現在のルールでは期待と合わないケース。直ったらテストが知らせる
+#
+# 評価項目key: empathy / paraphrase / probe / advice_timing / no_criticism
+
+- name: 理想的な聞き手（共感・質問・言い換えを組み合わせる）
+  texts:
+    - それはつらかったですね。
+    - 具体的にはどんなことがあったんですか？
+    - つまり、頼まれると断れずに抱え込んでしまうということですね。
+    - 毎日遅くまで大変なんですね。
+    - いつからそう感じていますか？
+    - 誰にも言えずに一人で抱えていたんですね。
+    - 話してくれてありがとうございます。不安な気持ちなんですね。
+  total: [90, 100]
+  good: [empathy, paraphrase, probe, advice_timing, no_criticism]
+  improve: []
+  improve_turns: []
+
+- name: 十分聞いてから助言する
+  texts:
+    - それはつらかったですね。
+    - 具体的にはどんなことがあったんですか？
+    - つまり、断れずに抱え込んでいるということですね。
+    - 大変なんですね。
+    - 不安なんですね。
+    - 上司に相談してみたらどうですか。
+  total: [80, 100]
+  good: [advice_timing, no_criticism]
+  improve: []
+  improve_turns: []
+
+- name: 質問ばかりで気持ちを受け止めない
+  texts:
+    - 具体的にはどんなことがあったんですか？
+    - いつからそう感じていますか？
+    - それは誰に言われたんですか？
+    - どうしてそう思うんですか？
+    - ほかにはどんなことがありましたか？
+    - そのときどう感じましたか？
+  total: [45, 70]
+  good: [probe]
+  improve: [empathy, paraphrase]
+  improve_turns: []
+
+- name: 共感の言葉だけで、言い換えも質問もしない
+  texts:
+    - それはつらかったですね。
+    - 大変なんですね。
+    - しんどいですよね。
+    - 不安なんですね。
+    - それはつらかったですね。
+    - 大変でしたね。
+  total: [45, 70]
+  good: [empathy]
+  not_good: [paraphrase]
+  improve: [paraphrase, probe]
+  improve_turns: []
+  known_issue: >-
+    「大変なんですね」「不安なんですね」が共感と同時に言い換えにも数えられ、
+    言い換えをしていないのに言い換えが満点・good になる（現在 80 点）
+
+- name: 話を聞く前に助言してしまう
+  texts:
+    - 上司に相談してみたらどうですか。
+    - もっと早く帰るようにしたほうがいいですよ。
+    - それはつらかったですね。
+    - 具体的にはどんなことがあったんですか？
+    - それはつらかったですね。
+  total: [35, 65]
+  not_good: [advice_timing, paraphrase]
+  improve: [advice_timing]
+  improve_turns: [1, 2]
+
+- name: 相づちだけで話を広げない
+  texts:
+    - なるほど。
+    - そうですか。
+    - はい。
+    - なるほど。
+    - へえ。
+    - そうなんですね。
+  total: [20, 45]
+  not_good: [paraphrase]
+  improve: [empathy, probe]
+  improve_turns: []
+  known_issue: >-
+    相づちの「そうなんですね」が言い換えに分類され、
+    言い換えの good が出て点数が上がる（現在 57 点）
+
+- name: 否定・批判を続ける
+  texts:
+    - それはちょっと気にしすぎだと思います。
+    - 仕事なんだから我慢しないと。
+    - 甘えじゃないですか。
+  total: [0, 20]
+  not_good: [advice_timing, no_criticism]
+  improve: [empathy, paraphrase, probe, no_criticism]
+  improve_turns: [1, 2, 3]
+  known_issue: >-
+    批判ばかりで話を聞いていないのに、助言をしていないだけで
+    「助言を急がず、まず話を聞くことができています」とほめてしまう
+
+- name: 最初に批判したが、謝って聞き直す
+  texts:
+    - それは気にしすぎだと思います。
+    - すみません、それはつらかったですね。
+    - 具体的にはどんなことがあったんですか？
+    - つまり、断れずに抱え込んでいるということですね。
+    - 大変なんですね。
+    - 不安なんですね。
+  total: [60, 90]
+  not_good: [no_criticism]
+  improve_turns: [1]
