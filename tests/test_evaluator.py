@@ -1,6 +1,16 @@
+from pathlib import Path
+
+import pytest
+import yaml
+
 from azile.evaluator import Evaluator
-from azile.knowledge import load_evaluation_rules
+from azile.knowledge import load_all_scenarios, load_evaluation_rules
 from azile.models import Classification, ConsultantState, Label, Stage, Turn
+from azile.session import Knowledge, Session
+
+SCRIPTED_CASES = yaml.safe_load(
+    (Path(__file__).parent / "cases" / "evaluation_dialogues.yaml").read_text("utf-8")
+)
 
 
 def make_turn(
@@ -57,3 +67,20 @@ def test_early_advice_penalty_has_turn_specific_feedback():
         feedback.kind == "improve" and feedback.turn_index == 0 and "1回目" in feedback.message
         for feedback in result.feedback
     )
+
+
+@pytest.mark.parametrize("case", SCRIPTED_CASES, ids=lambda case: case["id"])
+def test_scripted_dialogues_match_rubric_and_feedback(case):
+    scenario = next(s for s in load_all_scenarios() if s.id == case["scenario"])
+    session = Session(scenario=scenario, knowledge=Knowledge.load_default())
+    for utterance in case["turns"]:
+        session.send(utterance)
+
+    result = session.evaluate()
+    actual_scores = {item.key: item.score for item in result.categories}
+    feedback = [item.message for item in result.feedback]
+
+    assert actual_scores == case["scores"]
+    assert result.total == case["total"]
+    for expected in case.get("feedback_contains", []):
+        assert any(expected in message for message in feedback), expected
