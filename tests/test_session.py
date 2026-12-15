@@ -34,6 +34,18 @@ def test_criticism_makes_consultant_resistant(session):
     assert turn.reply == session.scenario.stage_entry[Stage.RESISTANT]
 
 
+def test_unsettled_emotion_reply_is_reached_in_a_real_dialogue(session):
+    session.send("いつから遅くなったんですか？")
+    session.send("それは甘えじゃないですか。")
+    assert session.state.trust == 15
+    assert session.state.emotion == -25
+
+    turn = session.send("具体的にはどんなことがあったんですか？")
+
+    assert turn.state_after.emotion == -25
+    assert turn.reply.startswith("そのことを考えると、まだ気持ちが落ち着かなくて")
+
+
 def test_early_advice_lowers_trust(session):
     before = session.state.trust
     turn = session.send("上司に相談してみたらどうですか。")
