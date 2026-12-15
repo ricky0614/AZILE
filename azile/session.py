@@ -49,11 +49,26 @@ class Session:
             self.scenario,
             self.knowledge.dialogue_rules.response_emotion_bands,
         )
+
+        def is_early_advice_in_turn(turn: Turn) -> bool:
+            state = turn.state_before
+            segments = turn.classification.segments
+            if not segments:
+                return self.dialogue.is_early_advice(turn.classification, state)
+            for segment in segments:
+                classification = Classification(
+                    label=segment.label,
+                    matched_keywords=segment.matched_keywords,
+                    matched_labels=segment.matched_labels,
+                )
+                if self.dialogue.is_early_advice(classification, state):
+                    return True
+                state = self.dialogue.next_segment_state(state, classification)
+            return False
+
         self.evaluator = Evaluator(
             self.knowledge.evaluation_rules,
-            is_early_advice=lambda t: self.dialogue.is_early_advice(
-                t.classification, t.state_before
-            ),
+            is_early_advice=is_early_advice_in_turn,
         )
         self.state: ConsultantState = self.dialogue.initial_state()
         self.opening: str = self.responder.opening()

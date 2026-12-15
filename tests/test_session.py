@@ -53,6 +53,46 @@ def test_early_advice_lowers_trust(session):
     assert session.state.trust < before
 
 
+@pytest.mark.parametrize(
+    "utterance, expected_score, expected_early_advice",
+    [
+        (
+            "それはつらかったですね。上司に相談してみたらどうですか。",
+            20,
+            False,
+        ),
+        (
+            "上司に相談してみたらどうですか。それはつらかったですね。",
+            10,
+            True,
+        ),
+    ],
+)
+def test_early_advice_evaluation_uses_state_at_each_sentence(
+    session, utterance, expected_score, expected_early_advice
+):
+    session.send("それはつらかったですね。")
+    session.send("それはつらかったですね。")
+    session.send("具体的にはどんなことがあったんですか？")
+    assert session.state.trust == 55
+
+    turn = session.send(utterance)
+    assert [segment.label for segment in turn.classification.segments] == [
+        Label.EMPATHY if expected_score == 20 else Label.ADVICE,
+        Label.ADVICE if expected_score == 20 else Label.EMPATHY,
+    ]
+    result = session.evaluate()
+    advice_timing = next(
+        category for category in result.categories if category.key == "advice_timing"
+    )
+    assert advice_timing.score == expected_score
+    has_early_advice_feedback = any(
+        item.turn_index == turn.index and "信頼関係ができる前" in item.message
+        for item in result.feedback
+    )
+    assert has_early_advice_feedback is expected_early_advice
+
+
 def test_session_finishes_after_max_turns(session):
     for _ in range(session.dialogue.rules.max_turns):
         session.send("なるほど。")
