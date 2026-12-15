@@ -86,6 +86,8 @@ class Session:
         """ユーザの発話を受け取り、相談者の返答を返す。"""
         if self.finished:
             raise RuntimeError("この対話はすでに終了しています")
+        if not user_text.strip():
+            raise ValueError("発話は空にできません")
         classification = self.classifier.classify(user_text)
         before = self.state
         current = before

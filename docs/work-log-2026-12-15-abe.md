@@ -50,3 +50,9 @@ PR #23〜#29はIssue #16〜#22に対応し、依存順に積み上げていま�
 - 閉じ括弧・引用符の後ろに疑問符がある文も、質問として分類するよう共通判定を追加しました。
 - 分類器、はい/いいえ質問、文脈に沿った追加質問を同じ末尾処理に統一し、分類ケースと関数テストを追加しました。
 - `pytest`: 160 passed、`ruff check .` / `ruff format --check .` / `git diff --check`: passed。
+
+## 空発話の拒否（Issue #37）
+
+- `Session.send` が空文字・空白のみの発話を `ValueError` で拒否し、ターンと状態を消費しないようにしました。
+- 空入力・空白入力でも状態と履歴が変わらない回帰テストを追加しました。
+- `pytest`: 162 passed、`ruff check .` / `ruff format --check .` / `git diff --check`: passed。
