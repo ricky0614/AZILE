@@ -60,6 +60,10 @@ STYLE = f"""
     border-radius: 1rem;
     padding: 1.25rem;
 }}
+.st-key-azile-actions {{
+    margin-block: .75rem 1rem;
+}}
+.st-key-azile-actions button {{ min-block-size: 2.75rem; }}
 .azile-message {{
     box-sizing: border-box;
     width: fit-content;
@@ -276,13 +280,15 @@ def _dialogue_actions(session: Session) -> bool:
     }
     pending = st.session_state.get("pending_action")
     if pending is None:
-        for action, (label, _, _) in actions.items():
-            st.button(
+        columns = st.columns(3)
+        for column, (action, (label, _, _)) in zip(columns, actions.items(), strict=True):
+            column.button(
                 label,
                 key=f"request-{action}",
                 disabled=action == "end" and not session.turns,
                 on_click=_request_action,
                 args=(action,),
+                use_container_width=True,
             )
         return False
 
@@ -344,23 +350,28 @@ def _dialogue_sidebar(session: Session, learning: bool) -> bool:
             f"<p><strong>{escape(scenario.consultant_name)}</strong><br>"
             f"{escape(scenario.consultant_profile)}</p>"
         )
-        st.progress(
-            session.state.turn / session.max_turns,
-            text=f"残り {session.max_turns - session.state.turn} ターン / 全 {session.max_turns}",
-        )
-        if learning:
-            _learning_status(session)
-        st.divider()
-        return _dialogue_actions(session)
+        return False
 
 
 def _dialogue(session: Session) -> None:
     scenario = session.scenario
     consultant = scenario.consultant_name
     learning = st.session_state.mode == LEARNING
-    confirming = _dialogue_sidebar(session, learning)
+    _dialogue_sidebar(session, learning)
     st.title("対話")
     st.caption(f"{scenario.title} ／ {st.session_state.mode}")
+    with st.container(key="azile-turn-progress"):
+        st.progress(
+            session.state.turn / session.max_turns,
+            text=f"残り {session.max_turns - session.state.turn} ターン / 全 {session.max_turns}",
+        )
+    if learning:
+        with st.expander("相談者の状態", expanded=False):
+            _learning_status(session)
+
+    with st.container(key="azile-actions"):
+        confirming = _dialogue_actions(session)
+
     show_history = st.toggle("過去の発話を表示", value=True, key="show_history")
 
     if HAS_AUTOSCROLL:

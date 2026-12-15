@@ -74,17 +74,17 @@ def test_mode_controls_cues_in_latest_exchange_and_history(mode, learning):
 
     transcript = html_text(app.main)
     assert ("主分類" in transcript) is learning
-    assert ("aria-valuemin=" in html_text(app.sidebar)) is learning
+    assert ("aria-valuemin=" in html_text(app.main)) is learning
     assert "気にしすぎですよ。" in transcript
     assert EMPATHY in transcript
-    progress = [element.proto for element in app.sidebar.get("progress")]
+    progress = [element.proto for element in app.main.get("progress")]
     assert len(progress) == (2 if learning else 1)
     assert f"残り {session.max_turns - 2} ターン" in progress[0].text
     assert progress[0].value == int(2 / session.max_turns * 100)
     if learning:
         assert progress[1].value == session.state.trust
         delta = session.state.trust - session.turns[-1].state_before.trust
-        assert any(f"前ターンから {delta:+d}" in caption.value for caption in app.sidebar.caption)
+        assert any(f"前ターンから {delta:+d}" in caption.value for caption in app.main.caption)
         empathy_bubble = next(
             element.proto.body for element in app.main.get("html") if EMPATHY in element.proto.body
         )
@@ -149,6 +149,8 @@ def test_multi_sentence_cues_show_segment_order_and_evidence():
 )
 def test_dialogue_actions_require_confirmation(action, confirm, destination):
     app = start()
+    assert not app.sidebar.button
+    assert all(button.key.startswith("request-") for button in app.main.button)
     send(app, EMPATHY)
     session = app.session_state.session
 
