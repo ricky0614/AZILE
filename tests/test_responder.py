@@ -3,7 +3,13 @@
 import pytest
 
 from azile.knowledge import load_all_scenarios
-from azile.responder import is_backchannel, is_closed_question, is_contextual_followup
+from azile.models import Classification, ConsultantState, Label, Stage
+from azile.responder import (
+    Responder,
+    is_backchannel,
+    is_closed_question,
+    is_contextual_followup,
+)
 from azile.session import Knowledge, Session
 
 SCENARIOS = {s.id: s for s in load_all_scenarios()}
@@ -119,3 +125,15 @@ def test_helpers():
     assert not is_backchannel("なるほど、それは大変でしたね。")
     assert is_contextual_followup("その続きはどうなりましたか？")
     assert not is_contextual_followup("それはつらかったですね。")
+
+
+@pytest.mark.parametrize("emotion,band", [(-25, "unsettled"), (20, "relieved")])
+def test_responder_adds_emotion_specific_reaction(emotion, band):
+    scenario = SCENARIOS["work_stress"]
+    responder = Responder(scenario)
+    before = ConsultantState(trust=40, emotion=0, stage=Stage.GUARDED)
+    after = ConsultantState(trust=40, emotion=emotion, stage=Stage.GUARDED)
+
+    reply = responder.reply(Classification(label=Label.OTHER), before, after, "なるほど。")
+
+    assert reply.startswith(scenario.emotion_responses[band][0])

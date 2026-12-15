@@ -53,6 +53,9 @@ stage_entry:                     # 段階に入った直後のセリフ
 
 hold: [...]                      # 共通のはぐらかし
 stuck: [...]                     # 話すことが尽きたとき
+emotion_responses:               # 感情値に応じて、通常の返答に添える一言
+  unsettled: [...]               # emotion が閾値を下回ったとき
+  relieved: [...]                # emotion が閾値以上のとき
 
 responses:                       # 反応（相づち）。段階 × 分類ごと
   guarded:                       # guarded / opening_up / honest / resistant
@@ -74,6 +77,7 @@ responses:                       # 反応（相づち）。段階 × 分類ご�
 - `topics` は部分一致。表記ゆれ（漢字・ひらがな、カタカナはひらがなに統一される）も入れておく
 - 「喧嘩はしてない」のような**聞き手の思い込みを訂正する事情**は `volunteer: false` にして、聞かれたときだけ話す
 - `follow_up` は「その続きは？」など直近の話題を指す追加質問への返答として設定する
+- `emotion_responses` は感情に応じた短い一言を用意する。信頼度や段階だけでなく気持ちの変化も表せる
 - 反応（`responses`）は短く。事情の中身は facts に書く
 
 ## 確認方法

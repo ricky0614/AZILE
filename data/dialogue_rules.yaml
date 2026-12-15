@@ -24,6 +24,11 @@ early_advice:
   trust_below: 60
   effect: { trust: -10, emotion: -10 }
 
+# 返答文に感情の反応を添える閾値
+response_emotion_bands:
+  unsettled_below: -20
+  relieved_at_least: 20
+
 # 段階の判定（上から順に評価。各行の条件はすべて満たす必要がある）
 # resistant を2行に分け、信頼度の低下または強い不快感のどちらでも反発に入る。
 stages:
