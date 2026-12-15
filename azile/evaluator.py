@@ -11,7 +11,7 @@ from azile.knowledge import CategoryRule, EvaluationRules
 from azile.models import CategoryScore, EvaluationResult, Feedback, Label, Turn
 
 # Turn が「信頼関係ができる前の助言」かどうかを判定する関数
-EarlyAdviceCheck = Callable[[Turn], bool]
+EarlyAdviceCheck = Callable[[Turn], list[bool]]
 
 
 class Evaluator:
@@ -19,19 +19,36 @@ class Evaluator:
         self.rules = rules
         self._is_early_advice = is_early_advice
 
-    def _matches(self, rule: CategoryRule, turn: Turn) -> bool:
+    @staticmethod
+    def _segment_labels(turn: Turn) -> list[set[Label]]:
+        if turn.classification.segments:
+            return [
+                set(segment.matched_labels or [segment.label])
+                for segment in turn.classification.segments
+            ]
+        return [set(turn.classification.matched_labels or [turn.classification.label])]
+
+    def _turn_units(self, turn: Turn) -> list[tuple[set[Label], bool]]:
+        labels = self._segment_labels(turn)
+        early_advice = self._is_early_advice(turn)
+        if len(labels) != len(early_advice):
+            raise ValueError("early-advice results must match the classification segments")
+        return list(zip(labels, early_advice, strict=True))
+
+    @staticmethod
+    def _matches(rule: CategoryRule, labels: set[Label], early_advice: bool) -> bool:
         if rule.type == "penalty" and rule.target == "early_advice":
-            return self._is_early_advice(turn)
-        labels = set(turn.classification.matched_labels or [turn.classification.label])
+            return early_advice
         return bool(labels.intersection(rule.labels))
 
     def _score(self, rule: CategoryRule, turns: list[Turn]) -> int:
-        # 対話が空なら「助言しなかった／批判しなかった」ことへの加点もしない。
-        if not turns:
+        # 発話ごとのsegmentを評価単位にする。空の対話は全項目0点。
+        units = [unit for turn in turns for unit in self._turn_units(turn)]
+        if not units:
             return 0
-        hits = sum(1 for t in turns if self._matches(rule, t))
+        hits = sum(1 for labels, early in units if self._matches(rule, labels, early))
         if rule.type == "ratio":
-            ratio = hits / len(turns)
+            ratio = hits / len(units)
             return round(rule.max_score * min(ratio / rule.full_ratio, 1.0))
         if rule.type == "penalty":
             return max(rule.max_score - hits * rule.per_occurrence, 0)
@@ -67,8 +84,8 @@ class Evaluator:
         positive_labels = (Label.EMPATHY, Label.PARAPHRASE, Label.PROBE)
         for t in turns:
             n = t.index + 1
-            labels = set(t.classification.matched_labels or [t.classification.label])
-            if "early_advice" in templates and self._is_early_advice(t):
+            labels = set().union(*self._segment_labels(t))
+            if "early_advice" in templates and any(self._is_early_advice(t)):
                 result.append(Feedback("improve", templates["early_advice"].format(n=n), t.index))
             if "criticism" in templates and Label.CRITICISM in labels:
                 result.append(Feedback("improve", templates["criticism"].format(n=n), t.index))

@@ -1,8 +1,8 @@
 # 評価ルール（担当: 知識ベース / テスト・評価）
 #
 # type:
-#   ratio   … labels の発話が全体に占める割合で採点（full_ratio 以上で満点）
-#   penalty … 該当する発話 1 回ごとに per_occurrence 点減点（0 点未満にはならない）
+#   ratio   … labels の文(segment)が全segmentに占める割合で採点（full_ratio 以上で満点）
+#   penalty … 該当する文(segment) 1 回ごとに per_occurrence 点減点（0 点未満にはならない）
 #             target: labels（ラベル一致） / early_advice（信頼度が低いうちの助言）
 #
 # 項目ごとの点数が good_at 割合以上なら good、improve_below 割合未満なら improve のメッセージを出す
