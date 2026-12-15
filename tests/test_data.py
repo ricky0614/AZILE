@@ -1,10 +1,13 @@
 """data/ 配下の YAML が正しく書けているかのチェック。"""
 
+import pytest
+
 from azile.knowledge import (
     load_all_scenarios,
     load_dialogue_rules,
     load_evaluation_rules,
     load_keywords,
+    load_scenario,
 )
 from azile.models import Label, Stage
 
@@ -42,3 +45,25 @@ def test_scenario_facts_are_well_formed():
             assert f.topics or f.volunteer, (
                 f"{s.id}/{f.id}: topics も volunteer も無いと、この事情は話されません"
             )
+
+
+def test_stage_entry_rejects_unknown_fact_reference(tmp_path):
+    scenario = tmp_path / "invalid-stage-entry.yaml"
+    scenario.write_text(
+        """
+id: invalid
+title: invalid
+description: invalid
+consultant: {name: invalid, profile: invalid}
+opening: invalid
+facts:
+  - {id: known, text: known fact}
+stage_entry:
+  opening_up: {fact: missing}
+responses: {}
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="unknown fact 'missing'"):
+        load_scenario(scenario)

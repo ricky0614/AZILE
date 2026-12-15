@@ -186,7 +186,7 @@ class Scenario:
     consultant_name: str
     consultant_profile: str
     opening: str
-    # 段階に入った直後のセリフ。facts の id を書くと、その事情を話したことになる
+    # 段階に入った直後のセリフ。fact IDを指定すると、その事情を話したことになる
     stage_entry: dict[Stage, str]
     # responses[段階][ラベル or "default"] = 返答候補（相づち・反応。使い切ったら default → stuck）
     responses: dict[Stage, dict[str, list[str]]]
@@ -200,6 +200,25 @@ class Scenario:
 
 def load_scenario(path: Path) -> Scenario:
     raw = _load_yaml(path)
+    facts = [Fact(**f) for f in raw.get("facts", [])]
+    fact_ids = {fact.id for fact in facts}
+    stage_entry = {}
+    for stage_name, value in raw.get("stage_entry", {}).items():
+        stage = Stage(stage_name)
+        if isinstance(value, dict):
+            if set(value) != {"fact"} or not isinstance(value["fact"], str):
+                raise ValueError(f"{raw['id']}/{stage.value}: stage_entry fact must be a fact ID")
+            fact_id = value["fact"]
+            if fact_id not in fact_ids:
+                raise ValueError(
+                    f"{raw['id']}/{stage.value}: stage_entry references unknown fact '{fact_id}'"
+                )
+            stage_entry[stage] = fact_id
+        elif isinstance(value, str):
+            stage_entry[stage] = value
+        else:
+            raise ValueError(f"{raw['id']}/{stage.value}: stage_entry must be text or a fact ref")
+
     return Scenario(
         id=raw["id"],
         title=raw["title"],
@@ -207,9 +226,9 @@ def load_scenario(path: Path) -> Scenario:
         consultant_name=raw["consultant"]["name"],
         consultant_profile=raw["consultant"]["profile"],
         opening=raw["opening"],
-        stage_entry={Stage(k): v for k, v in raw.get("stage_entry", {}).items()},
+        stage_entry=stage_entry,
         responses={Stage(k): v for k, v in raw["responses"].items()},
-        facts=[Fact(**f) for f in raw.get("facts", [])],
+        facts=facts,
         hold=raw.get("hold", []),
         stuck=raw.get("stuck", []),
     )

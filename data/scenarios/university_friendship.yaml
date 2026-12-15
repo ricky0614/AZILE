@@ -67,10 +67,10 @@ facts:
     topics: [できそう, できること, 一歩, 話しかけ, 聞いてみ, 試]
     text: ……課題のことで、一人にだけ話しかけてみるくらいなら、できるかもしれません。
 
-# 段階に入った直後のセリフ。facts の id を書くと、その事情を話す
+# 段階に入った直後のセリフ。fact参照は {fact: <id>} と書く
 stage_entry:
-  opening_up: chat
-  honest: feeling
+  opening_up: {fact: chat}
+  honest: {fact: feeling}
   resistant: ……うまく話せないなら、もういいです。話しても分かってもらえない気がします。
 
 # 信頼度が足りない話題を聞かれたときの共通のはぐらかし（fact に hold があればそちらを使う）
