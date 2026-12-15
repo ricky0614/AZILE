@@ -31,3 +31,9 @@ PR #23〜#29はIssue #16〜#22に対応し、依存順に積み上げていま�
 - 学習モードの相談者状態は、会話画面内で開閉できる表示にしました。
 - `pytest`: 148 passed、`ruff check .` / `ruff format --check .` / `git diff --check`: passed。
 - PR #31のCI（Python 3.11 / 3.12）は実行待ちです。
+
+## 文順を反映した助言評価（Issue #32）
+
+- 早すぎる助言かどうかを、発話全体の送信前状態ではなく、各文の直前の信頼度で判定するよう修正しました。
+- 共感の後に信頼度が閾値を超えてから助言した場合は減点せず、助言が先なら減点する順序テストを追加しました。
+- `pytest`: 150 passed、`ruff check .` / `ruff format --check .` / `git diff --check`: passed。
