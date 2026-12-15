@@ -19,7 +19,7 @@
 
 from __future__ import annotations
 
-from azile.classifier import normalize, to_base_form
+from azile.classifier import normalize, strip_closing_quotes, to_base_form
 from azile.knowledge import Fact, Scenario
 from azile.models import Classification, ConsultantState, Label, Stage
 
@@ -69,7 +69,7 @@ _REACTION_LABELS = (Label.EMPATHY, Label.PARAPHRASE)
 
 def is_closed_question(text: str) -> bool:
     """「〜ですか？」のように、はい/いいえで答えられる質問かどうか。"""
-    t = normalize(text).rstrip("。.!！ ")
+    t = strip_closing_quotes(normalize(text)).rstrip("。.!！ ")
     if not t.endswith(_QUESTION_ENDINGS):
         return False
     return not any(w in t for w in _OPEN_QUESTION_WORDS)
@@ -83,7 +83,7 @@ def is_backchannel(text: str) -> bool:
 
 def is_contextual_followup(text: str) -> bool:
     """直近の話題を指す、追加質問や話の続きを求める発話かどうか。"""
-    t = normalize(text)
+    t = strip_closing_quotes(normalize(text))
     has_reference = any(reference in t for reference in _CONTEXT_REFERENCES)
     has_question = t.endswith(("?", "か", "かな", "の"))
     return has_reference and (has_question or any(cue in t for cue in _FOLLOW_UP_CUES))
