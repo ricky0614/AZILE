@@ -53,6 +53,17 @@ def test_early_advice_lowers_trust(session):
     assert session.state.trust < before
 
 
+@pytest.mark.parametrize("text", ["", " \n\t "])
+def test_empty_user_text_is_rejected_without_consuming_a_turn(session, text):
+    initial_state = session.state
+
+    with pytest.raises(ValueError, match="発話は空にできません"):
+        session.send(text)
+
+    assert session.state == initial_state
+    assert session.turns == []
+
+
 @pytest.mark.parametrize(
     "utterance, expected_score, expected_early_advice",
     [
