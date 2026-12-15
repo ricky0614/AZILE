@@ -174,3 +174,60 @@ def test_resistant_stage_is_left_when_trust_recovers(dialogue):
     after = dialogue.next_state(before, Classification(label=Label.EMPATHY))
     assert after.trust == 20
     assert after.stage == Stage.GUARDED
+
+
+# --- 「その他」の減点は1回の発言につき最大1回（#47） ---
+
+
+def _turn(*labels: Label) -> Classification:
+    return Classification(
+        label=labels[0],
+        matched_labels=list(dict.fromkeys(labels)),
+        segments=[
+            ClassifiedSegment(text=f"{i + 1}文目。", label=label, matched_labels=[label])
+            for i, label in enumerate(labels)
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "labels, expected_trust",
+    [
+        ((Label.OTHER,), 28),  # 1文: これまでどおり -2
+        ((Label.OTHER, Label.OTHER), 28),  # 全部その他: 1回だけ -2
+        ((Label.OTHER, Label.OTHER, Label.OTHER), 28),
+        ((Label.OTHER, Label.EMPATHY), 40),  # 混ざった発言: その他は減点しない
+        ((Label.EMPATHY, Label.OTHER), 40),
+        ((Label.OTHER, Label.PARAPHRASE), 38),
+    ],
+)
+def test_other_penalty_is_applied_at_most_once_per_turn(dialogue, labels, expected_trust):
+    after = dialogue.next_state(ConsultantState(trust=30), _turn(*labels))
+    assert after.trust == expected_trust
+    assert after.turn == 1
+
+
+def test_repeated_two_sentence_backchannels_do_not_make_consultant_resistant(dialogue):
+    state = dialogue.initial_state()
+    for _ in range(4):
+        state = dialogue.next_state(state, _turn(Label.OTHER, Label.OTHER))
+    assert state.trust == 22
+    assert state.stage == Stage.GUARDED
+
+
+def test_segment_states_returns_state_after_each_sentence(dialogue):
+    before = ConsultantState(trust=30, emotion=0)
+    states = dialogue.segment_states(before, _turn(Label.EMPATHY, Label.OTHER, Label.PROBE))
+    assert [s.trust for s in states] == [40, 40, 45]
+    # ターン数は進めない（next_state が最後に1つ進める）
+    assert all(s.turn == before.turn for s in states)
+
+
+def test_segment_states_penalizes_only_the_last_sentence_of_an_all_other_turn(dialogue):
+    states = dialogue.segment_states(ConsultantState(trust=30), _turn(Label.OTHER, Label.OTHER))
+    assert [s.trust for s in states] == [30, 28]
+
+
+def test_segment_states_without_segments_treats_turn_as_one_sentence(dialogue):
+    states = dialogue.segment_states(ConsultantState(trust=30), Classification(label=Label.OTHER))
+    assert [s.trust for s in states] == [28]

@@ -19,8 +19,23 @@ from azile.knowledge import (
     load_evaluation_rules,
     load_keywords,
 )
-from azile.models import Classification, ConsultantState, EvaluationResult, Turn
+from azile.models import (
+    Classification,
+    ClassifiedSegment,
+    ConsultantState,
+    EvaluationResult,
+    Turn,
+)
 from azile.responder import Responder
+
+
+def _segment_classification(segment: ClassifiedSegment) -> Classification:
+    """1文分の分類結果を、状態更新・返答に渡す Classification にする。"""
+    return Classification(
+        label=segment.label,
+        matched_keywords=segment.matched_keywords,
+        matched_labels=segment.matched_labels,
+    )
 
 
 @dataclass
@@ -51,20 +66,16 @@ class Session:
         )
 
         def early_advice_by_segment(turn: Turn) -> list[bool]:
-            state = turn.state_before
             segments = turn.classification.segments
             if not segments:
-                return [self.dialogue.is_early_advice(turn.classification, state)]
-            results = []
-            for segment in segments:
-                classification = Classification(
-                    label=segment.label,
-                    matched_keywords=segment.matched_keywords,
-                    matched_labels=segment.matched_labels,
-                )
-                results.append(self.dialogue.is_early_advice(classification, state))
-                state = self.dialogue.next_segment_state(state, classification)
-            return results
+                return [self.dialogue.is_early_advice(turn.classification, turn.state_before)]
+            # 各文の直前の状態（実際の対話と同じ計算で求める）
+            states = self.dialogue.segment_states(turn.state_before, turn.classification)
+            befores = [turn.state_before, *states[:-1]]
+            return [
+                self.dialogue.is_early_advice(_segment_classification(segment), state)
+                for segment, state in zip(segments, befores, strict=True)
+            ]
 
         self.evaluator = Evaluator(
             self.knowledge.evaluation_rules,
@@ -92,15 +103,12 @@ class Session:
         before = self.state
         current = before
         replies = []
-        for segment in classification.segments:
-            segment_classification = Classification(
-                label=segment.label,
-                matched_keywords=segment.matched_keywords,
-                matched_labels=segment.matched_labels,
-            )
-            after_segment = self.dialogue.next_segment_state(current, segment_classification)
+        states = self.dialogue.segment_states(before, classification)
+        for segment, after_segment in zip(classification.segments, states, strict=True):
             replies.append(
-                self.responder.reply(segment_classification, current, after_segment, segment.text)
+                self.responder.reply(
+                    _segment_classification(segment), current, after_segment, segment.text
+                )
             )
             current = after_segment
         after = replace(current, turn=before.turn + 1)
