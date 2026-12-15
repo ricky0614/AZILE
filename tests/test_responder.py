@@ -60,6 +60,19 @@ def test_question_is_answered_even_when_stage_changes():
     assert turn.reply.startswith(_fact(s, "fight").short)
 
 
+def test_stage_transition_uses_next_fact_if_entry_fact_was_already_revealed():
+    s = _session("work_stress")
+    s.send("上司には何を頼まれるんですか？")
+    assert "boss" in s.responder.revealed
+
+    s.send("それはつらかったですね。")
+    turn = s.send("それは大変でしたね。")
+
+    assert turn.state_after.stage.value == "opening_up"
+    assert _fact(s, "colleagues").text in turn.reply
+    assert turn.reply not in s.scenario.stuck
+
+
 @pytest.mark.parametrize("scenario_id", SCENARIOS)
 @pytest.mark.parametrize(
     "text",

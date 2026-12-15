@@ -46,9 +46,9 @@ facts:                           # 話せる事情（上から順に、自分か
     volunteer: true              # 省略可（true）: false なら聞かれたときだけ話す
 
 stage_entry:                     # 段階に入った直後のセリフ
-  opening_up: chat               # facts の id を書くと、その事情を話す
-  honest: feeling
-  resistant: ……もういいです。     # ふつうの文も書ける
+  opening_up: {fact: chat}       # fact参照は {fact: <id>} と書く
+  honest: {fact: feeling}
+  resistant: "……もういいです。"    # 文を直接書くこともできる
 
 hold: [...]                      # 共通のはぐらかし
 stuck: [...]                     # 話すことが尽きたとき

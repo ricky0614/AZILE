@@ -129,7 +129,7 @@ class Responder:
         if stage != before.stage and stage in self.scenario.stage_entry:
             # 心を開いた瞬間でも、聞かれたことにはまず答える
             answer = None if stage == Stage.RESISTANT else self._answer(user_text, after.trust)
-            entry = self._stage_entry(stage, skip_if_told=answer is not None)
+            entry = self._stage_entry(stage, after.trust, skip_if_told=answer is not None)
             return "".join(p for p in (answer, entry) if p) or self._stuck()
 
         if stage == Stage.RESISTANT or label in (Label.ADVICE, Label.CRITICISM):
@@ -204,7 +204,7 @@ class Responder:
         self.revealed.append(fact.id)
         return fact.text
 
-    def _stage_entry(self, stage: Stage, *, skip_if_told: bool) -> str | None:
+    def _stage_entry(self, stage: Stage, trust: int, *, skip_if_told: bool) -> str | None:
         """段階に入った直後のセリフ。すでに話した事情なら、何も言わないか別の話をする。"""
         entry = self.scenario.stage_entry[stage]
         fact = self.scenario.fact(entry)
@@ -212,7 +212,16 @@ class Responder:
             return entry
         if fact.id not in self.revealed:
             return self._reveal(fact)
-        return None if skip_if_told else self._stuck()
+        if skip_if_told:
+            return None
+
+        # 段階移行用の事情を先に話していたら、次に話せる事情を選ぶ。
+        next_fact = self._next_fact(trust)
+        if next_fact:
+            return self._reveal(next_fact)
+
+        # 話せる事情が残っていない場合も、行き詰まりではなく段階に応じた反応を返す。
+        return self._reaction(stage, Label.EMPATHY)
 
     # ------------------------------------------------------------ 定型文
 

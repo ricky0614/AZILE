@@ -58,9 +58,10 @@ facts:
     topics: [できそう, できること, 一歩, 試, 言ってみ]
     text: ……まずは急ぎじゃない仕事を一つだけ、締め切りを相談してみようかな。
 
+# 段階に入った直後のセリフ。fact参照は {fact: <id>} と書く
 stage_entry:
-  opening_up: boss
-  honest: feeling
+  opening_up: {fact: boss}
+  honest: {fact: feeling}
   resistant: ……もういいです。やっぱり話さなきゃよかった。
 
 hold:
