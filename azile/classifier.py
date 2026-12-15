@@ -45,6 +45,11 @@ def normalize(text: str) -> str:
     return _katakana_to_hiragana(text).strip()
 
 
+def strip_closing_quotes(text: str) -> str:
+    """文末の閉じ括弧・引用符を取り除く。"""
+    return text.rstrip(_CLOSING_QUOTES)
+
+
 @lru_cache(maxsize=1)
 def _tokenizer() -> Tokenizer:
     # 辞書の読み込みに時間がかかるので 1 回だけ作る
@@ -174,7 +179,7 @@ class Classifier:
                 matched_keywords=hits[label],
                 matched_labels=matched_labels,
             )
-        if normalize(text).endswith(_QUESTION_ENDINGS):
+        if strip_closing_quotes(normalize(text)).endswith(_QUESTION_ENDINGS):
             return ClassifiedSegment(text=text, label=Label.PROBE, matched_labels=[Label.PROBE])
         return ClassifiedSegment(text=text, label=Label.OTHER, matched_labels=[Label.OTHER])
 

@@ -127,6 +127,11 @@ def test_helpers():
     assert not is_contextual_followup("それはつらかったですね。")
 
 
+def test_question_helpers_ignore_closing_quotes():
+    assert is_closed_question("毎日遅いんですか？』")
+    assert is_contextual_followup("その続きはどうなりましたか？』")
+
+
 @pytest.mark.parametrize("emotion,band", [(-25, "unsettled"), (20, "relieved")])
 def test_responder_adds_emotion_specific_reaction(emotion, band):
     scenario = SCENARIOS["work_stress"]

@@ -52,3 +52,10 @@ def test_classification_keeps_all_labels_for_evaluation(classifier):
 def test_base_form_matching(classifier):
     # 「苦しく」は辞書にないが、原形「苦しい」で当たる
     assert classifier.classify("苦しくなりますよね").matched_keywords == ["苦しい"]
+
+
+@pytest.mark.parametrize("text", ["それは？』", 'それは?"', "「それは？」"])
+def test_question_without_keywords_stays_probe_when_quoted(classifier, text):
+    result = classifier.classify(text)
+    assert result.label == Label.PROBE
+    assert result.segments[0].label == Label.PROBE
