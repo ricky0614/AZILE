@@ -45,6 +45,9 @@ def test_scenario_facts_are_well_formed():
             assert f.topics or f.volunteer, (
                 f"{s.id}/{f.id}: topics も volunteer も無いと、この事情は話されません"
             )
+        for band, responses in s.emotion_responses.items():
+            assert band in {"unsettled", "relieved"}, f"{s.id}: 不明な感情帯 {band}"
+            assert responses, f"{s.id}/{band}: 感情返答が空です"
 
 
 def test_stage_entry_rejects_unknown_fact_reference(tmp_path):

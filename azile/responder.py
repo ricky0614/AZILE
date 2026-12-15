@@ -90,8 +90,12 @@ def is_contextual_followup(text: str) -> bool:
 
 
 class Responder:
-    def __init__(self, scenario: Scenario):
+    def __init__(self, scenario: Scenario, emotion_bands: dict[str, int] | None = None):
         self.scenario = scenario
+        self.emotion_bands = emotion_bands or {
+            "unsettled_below": -20,
+            "relieved_at_least": 20,
+        }
         self.revealed: list[str] = []  # 話した事情の id（話した順）
         self._last_fact_id: str | None = None
         self._used: set[str] = set()  # 使った反応・はぐらかし（繰り返さないため）
@@ -111,10 +115,26 @@ class Responder:
         user_text: str = "",
     ) -> str:
         text = self._compose(classification, before, after, user_text)
+        if (
+            after.stage == before.stage
+            and after.stage != Stage.RESISTANT
+            and classification.label not in (Label.ADVICE, Label.CRITICISM)
+        ):
+            text = self._add_emotion_reaction(text, after.emotion)
         if text == self._last_reply:
             text = self._stuck()
         self._last_reply = text
         return text
+
+    def _add_emotion_reaction(self, text: str, emotion: int) -> str:
+        if emotion < self.emotion_bands["unsettled_below"]:
+            band = "unsettled"
+        elif emotion >= self.emotion_bands["relieved_at_least"]:
+            band = "relieved"
+        else:
+            return text
+        reaction = self._take(self.scenario.emotion_responses.get(band, []))
+        return f"{reaction}{text}" if reaction else text
 
     def asked_facts(self, user_text: str) -> list[Fact]:
         """発話が触れている事情（topics が当たったもの）を返す。

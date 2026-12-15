@@ -45,7 +45,10 @@ class Session:
     def __post_init__(self) -> None:
         self.classifier = Classifier(self.knowledge.keywords)
         self.dialogue = DialogueManager(self.knowledge.dialogue_rules)
-        self.responder = Responder(self.scenario)
+        self.responder = Responder(
+            self.scenario,
+            self.knowledge.dialogue_rules.response_emotion_bands,
+        )
         self.evaluator = Evaluator(
             self.knowledge.evaluation_rules,
             is_early_advice=lambda t: self.dialogue.is_early_advice(
