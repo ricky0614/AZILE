@@ -19,8 +19,15 @@
 - `ruff check .`: passed
 - `ruff format --check .`: passed
 - `git diff --check`: passed
-- PR CI（Python 3.11 / 3.12）: 既存PRで成功。今回の追加コミット分はPR #29で再実行待ち。
+- PR CI（Python 3.11 / 3.12）: PR #23〜#29で成功。
 
 ## PR
 
 PR #23〜#29はIssue #16〜#22に対応し、依存順に積み上げています。各PRはレビュー承認がまだ必要です。
+
+## UI改善（Issue #30 / PR #31）
+
+- 対話操作と残りターン数をサイドバーから会話画面へ移動し、狭い画面でも主要操作を見つけやすくしました。
+- 学習モードの相談者状態は、会話画面内で開閉できる表示にしました。
+- `pytest`: 148 passed、`ruff check .` / `ruff format --check .` / `git diff --check`: passed。
+- PR #31のCI（Python 3.11 / 3.12）は実行待ちです。
