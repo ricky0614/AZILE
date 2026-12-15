@@ -57,6 +57,16 @@ _STAGE_NAMES = {
 
 
 @dataclass
+class ClassifiedSegment:
+    """1文分の分類結果と、その文中で検出したラベル。"""
+
+    text: str
+    label: Label
+    matched_keywords: list[str] = field(default_factory=list)
+    matched_labels: list[Label] = field(default_factory=list)
+
+
+@dataclass
 class Classification:
     """発話分類の結果。"""
 
@@ -64,6 +74,8 @@ class Classification:
     matched_keywords: list[str] = field(default_factory=list)
     # 複合発話で実際に検出した全ラベル。label は優先順位で選んだ主ラベル。
     matched_labels: list[Label] = field(default_factory=list)
+    # 文ごとの分類。対話順序を保つため、入力順に格納する。
+    segments: list[ClassifiedSegment] = field(default_factory=list)
 
 
 @dataclass

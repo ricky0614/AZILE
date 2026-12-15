@@ -42,6 +42,11 @@ def test_classification_keeps_all_labels_for_evaluation(classifier):
     result = classifier.classify("つらかったですね。どうして休めなかったんですか？")
     assert result.label == Label.PROBE
     assert result.matched_labels == [Label.PROBE, Label.EMPATHY]
+    assert [segment.label for segment in result.segments] == [Label.EMPATHY, Label.PROBE]
+    assert [segment.text for segment in result.segments] == [
+        "つらかったですね。",
+        "どうして休めなかったんですか？",
+    ]
 
 
 def test_base_form_matching(classifier):

@@ -219,6 +219,13 @@ def _turn_cues(turn: Turn) -> tuple[str, str]:
     if any(label != classification.label for label in classification.matched_labels):
         detected = "・".join(label.display_name for label in classification.matched_labels)
         labels += f" ／ 検出 {detected}"
+    if len(classification.segments) > 1:
+        details = " ／ ".join(
+            f"「{segment.text}」→{segment.label.display_name}"
+            f"（根拠: {'・'.join(segment.matched_keywords) or '文末'}）"
+            for segment in classification.segments
+        )
+        labels += f" ／ 文ごとの分類 {details}"
     before, after = turn.state_before, turn.state_after
     changes = f"信頼度 {after.trust - before.trust:+d} ／ 感情 {after.emotion - before.emotion:+d}"
     if before.stage != after.stage:

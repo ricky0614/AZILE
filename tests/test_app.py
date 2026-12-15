@@ -128,6 +128,17 @@ def test_history_stays_in_user_selected_state_after_sending():
     assert app.toggle(key="show_history").value
 
 
+def test_multi_sentence_cues_show_segment_order_and_evidence():
+    app = start("学習モード")
+    send(app, "それはつらかったですね。どうして休めなかったんですか？")
+
+    transcript = html_text(app.main)
+    assert "文ごとの分類" in transcript
+    empathy_index = transcript.index("それはつらかったですね。」→共感・受容")
+    probe_index = transcript.index("どうして休めなかったんですか？」→掘り下げ質問")
+    assert empathy_index < probe_index
+
+
 @pytest.mark.parametrize(
     "action, confirm, destination",
     [
