@@ -24,7 +24,8 @@
   │
   ▼ classifier.py  … 形態素・keywords.yaml で分類 → Classification(主ラベル＋全ラベル)
   ▼ dialogue.py    … dialogue_rules.yaml で信頼度・感情・段階を更新 → ConsultantState
-  ▼ responder.py   … scenarios/*.yaml から返答文を選ぶ → 相談者の返答
+  ▼ responder.py   … 聞かれた話題（facts の topics）に答える／まだ話していない事情を話す
+  │                  （信頼度が足りなければはぐらかす。同じ文は繰り返さない）→ 相談者の返答
   │   （1往復ごとに Turn として記録）
   ▼ evaluator.py   … evaluation_rules.yaml で全 Turn を採点 → EvaluationResult
 ```
@@ -44,7 +45,7 @@
 | `data/keywords.yaml` | 分類のキーワード辞書 | 李宓庭 |
 | `data/dialogue_rules.yaml` | 信頼度・感情の変化、段階の条件 | 尾鷲春門 |
 | `data/evaluation_rules.yaml` | 評価項目・配点・フィードバック文 | 向日創 |
-| `data/scenarios/*.yaml` | シナリオ（相談者の設定・返答文） | 阿部勝寿 |
+| `data/scenarios/*.yaml` | シナリオ（相談者の設定・話せる事情・反応。書き方は `docs/scenario_guide.md`） | 阿部勝寿 |
 | `tests/test_classifier.py`, `tests/cases/classification.yaml` | 分類テスト | 李宓庭 |
 | `tests/test_dialogue.py` | 状態更新テスト | 尾鷲春門 |
 | `tests/test_session.py` | セッション結合テスト | 大東陸人 |
@@ -71,7 +72,8 @@ Streamlit画面の「練習モード」を有効にすると、信頼度・感�
 - [x] 複数シナリオで入力 → 分類 → 状態変化 → 返答 → 評価が一通り動く
 - [x] 形態素解析、表記ゆれ、否定・言い換え例外、複数ラベルを使った分類と評価
 - [x] 信頼度と感情を使った段階遷移
-- [ ] 直近の発話履歴・話題の焦点に応じた応答
+- [x] 話題に応じた応答（聞かれた事情に答える・話した内容を覚える）
+- [ ] 直近の発話の流れに応じた応答
 - [ ] 感情に応じた返答文の細かな変化
 - [x] 発話に紐づく具体的な良い点・改善点の表示
 - [ ] 複数の想定対話による評価ルーブリックの妥当性確認

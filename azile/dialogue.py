@@ -10,6 +10,9 @@ from dataclasses import replace
 from azile.knowledge import DialogueRules
 from azile.models import Classification, ConsultantState, Label, Stage
 
+# 傾聴として良い発話のラベル（複合発話のおまけの対象）
+_LISTENING_LABELS = {Label.EMPATHY, Label.PARAPHRASE, Label.PROBE}
+
 
 def _clamp(value: int, low: int, high: int) -> int:
     return max(low, min(high, value))
@@ -43,6 +46,11 @@ class DialogueManager:
         effect = self.rules.effects.get(classification.label)
         d_trust = effect.trust if effect else 0
         d_emotion = effect.emotion if effect else 0
+        # 「つらいですね。具体的には？」のように主ラベル以外の良い要素も含む発話は少し上乗せ
+        extras = {lbl for lbl in classification.matched_labels if lbl != classification.label}
+        n_extra = len(extras & _LISTENING_LABELS)
+        d_trust += self.rules.extra_label_bonus.trust * n_extra
+        d_emotion += self.rules.extra_label_bonus.emotion * n_extra
         if self.is_early_advice(classification, state):
             d_trust += self.rules.early_advice_effect.trust
             d_emotion += self.rules.early_advice_effect.emotion

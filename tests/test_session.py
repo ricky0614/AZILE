@@ -22,7 +22,10 @@ def test_empathy_builds_trust_and_reaches_honest(session):
     for t in texts:
         session.send(t)
     assert session.state.stage == Stage.HONEST
-    assert session.turns[-1].reply == session.scenario.stage_entry[Stage.HONEST]
+    # 本音の段階に入ったときのセリフ（facts の id 指定なら、その事情）を話す
+    entry = session.scenario.stage_entry[Stage.HONEST]
+    fact = session.scenario.fact(entry)
+    assert (fact.text if fact else entry) in session.turns[-1].reply
 
 
 def test_criticism_makes_consultant_resistant(session):
@@ -80,12 +83,26 @@ def any_session(request):
     return Session(scenario=request.param, knowledge=Knowledge.load_default())
 
 
-def _possible_replies(session, stage):
-    """指定段階で相談者が返しうる文の集合。"""
-    replies = {r for texts in session.scenario.responses.get(stage, {}).values() for r in texts}
-    if stage in session.scenario.stage_entry:
-        replies.add(session.scenario.stage_entry[stage])
-    return replies
+def _known_texts(session):
+    """相談者が話しうる文（返答はこれらをつなげたもの）。"""
+    sc = session.scenario
+    texts = {r for by_label in sc.responses.values() for rs in by_label.values() for r in rs}
+    texts |= set(sc.stage_entry.values()) | set(sc.hold) | set(sc.stuck)
+    for f in sc.facts:
+        texts |= {t for t in (f.text, f.short, f.hold, f.again) if t}
+    return texts
+
+
+def _is_made_of_known_texts(reply, texts):
+    """reply がシナリオの文（と「さっきも話しましたけど、」）のつなぎ合わせかどうか。"""
+    pieces = texts | {"さっきも話しましたけど、"}
+    ok = [True] + [False] * len(reply)
+    for i in range(len(reply)):
+        if ok[i]:
+            for p in pieces:
+                if reply.startswith(p, i):
+                    ok[i + len(p)] = True
+    return ok[len(reply)]
 
 
 def test_session_starts_with_scenario_opening(any_session):
@@ -106,8 +123,8 @@ def test_one_turn_classifies_updates_state_replies_and_records(any_session):
     assert turn.state_after == any_session.state
     assert turn.state_after.turn == initial.turn + 1
     assert turn.state_after.trust > initial.trust
-    # 返答（シナリオに定義された文から選ばれる）
-    assert turn.reply in _possible_replies(any_session, turn.state_after.stage)
+    # 返答（シナリオに定義された文から組み立てられる）
+    assert _is_made_of_known_texts(turn.reply, _known_texts(any_session))
     # 履歴記録
     assert any_session.turns == [turn]
     assert turn.index == 0

@@ -92,6 +92,8 @@ class DialogueRules:
     early_advice_effect: Effect
     stages: list[StageRule]
     max_turns: int
+    # 主ラベル以外に共感・確認・掘り下げも含む発話へのおまけ（1ラベルごと）
+    extra_label_bonus: Effect = field(default_factory=Effect)
 
 
 def load_dialogue_rules(path: Path | None = None) -> DialogueRules:
@@ -113,6 +115,7 @@ def load_dialogue_rules(path: Path | None = None) -> DialogueRules:
             for s in raw["stages"]
         ],
         max_turns=raw["max_turns"],
+        extra_label_bonus=Effect(**raw.get("extra_label_bonus", {})),
     )
 
 
@@ -162,6 +165,20 @@ def load_evaluation_rules(path: Path | None = None) -> EvaluationRules:
 
 
 @dataclass
+class Fact:
+    """相談者が話せる事情（聞かれたら・心を開いたら話す内容）。"""
+
+    id: str
+    text: str  # 話すときのセリフ
+    topics: list[str] = field(default_factory=list)  # これを含む発話で「聞かれた」とみなす
+    min_trust: int = 0  # この信頼度以上でないと話さない
+    short: str | None = None  # はい/いいえで答えられる質問への短い答え
+    hold: str | None = None  # 信頼度が足りないときのはぐらかし
+    again: str | None = None  # 同じことをもう一度聞かれたとき
+    volunteer: bool = True  # 聞かれなくても、話の流れで自分から話すか
+
+
+@dataclass
 class Scenario:
     id: str
     title: str
@@ -169,9 +186,16 @@ class Scenario:
     consultant_name: str
     consultant_profile: str
     opening: str
+    # 段階に入った直後のセリフ。facts の id を書くと、その事情を話したことになる
     stage_entry: dict[Stage, str]
-    # responses[段階][ラベル or "default"] = 返答候補
+    # responses[段階][ラベル or "default"] = 返答候補（相づち・反応。使い切ったら default → stuck）
     responses: dict[Stage, dict[str, list[str]]]
+    facts: list[Fact] = field(default_factory=list)
+    hold: list[str] = field(default_factory=list)  # 共通のはぐらかし
+    stuck: list[str] = field(default_factory=list)  # 話すことが尽きたとき
+
+    def fact(self, fact_id: str) -> Fact | None:
+        return next((f for f in self.facts if f.id == fact_id), None)
 
 
 def load_scenario(path: Path) -> Scenario:
@@ -185,6 +209,9 @@ def load_scenario(path: Path) -> Scenario:
         opening=raw["opening"],
         stage_entry={Stage(k): v for k, v in raw.get("stage_entry", {}).items()},
         responses={Stage(k): v for k, v in raw["responses"].items()},
+        facts=[Fact(**f) for f in raw.get("facts", [])],
+        hold=raw.get("hold", []),
+        stuck=raw.get("stuck", []),
     )
 
 

@@ -30,3 +30,15 @@ def test_scenarios_are_well_formed():
         for stage, by_label in s.responses.items():
             unknown = set(by_label) - VALID_RESPONSE_KEYS
             assert not unknown, f"{s.id}/{stage.value}: 不明なキー {unknown}"
+
+
+def test_scenario_facts_are_well_formed():
+    for s in load_all_scenarios():
+        ids = [f.id for f in s.facts]
+        assert len(ids) == len(set(ids)), f"{s.id}: facts の id が重複しています"
+        for f in s.facts:
+            assert f.text, f"{s.id}/{f.id}: text が空です"
+            assert 0 <= f.min_trust <= 100, f"{s.id}/{f.id}: min_trust は 0〜100"
+            assert f.topics or f.volunteer, (
+                f"{s.id}/{f.id}: topics も volunteer も無いと、この事情は話されません"
+            )
