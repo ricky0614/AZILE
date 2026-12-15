@@ -73,6 +73,18 @@ def test_good_listening_scores_high(session):
     assert result.total >= 80
 
 
+def test_academic_balance_scenario_supports_listening_to_honest_flow():
+    scenario = next(s for s in load_all_scenarios() if s.id == "academic_balance")
+    session = Session(scenario=scenario, knowledge=Knowledge.load_default())
+    session.send("時間割はどうなっていますか？")
+    for _ in range(4):
+        turn = session.send("それはつらかったですね。")
+
+    assert session.state.stage == Stage.HONEST
+    assert scenario.fact("feeling").text in turn.reply
+    assert session.evaluate().max_total == 100
+
+
 # --- 結合テスト: 全シナリオで Session を通した対話フローを確認する ---
 
 ALL_SCENARIOS = load_all_scenarios()
