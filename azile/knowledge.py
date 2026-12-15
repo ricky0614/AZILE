@@ -173,6 +173,7 @@ class Fact:
     topics: list[str] = field(default_factory=list)  # これを含む発話で「聞かれた」とみなす
     min_trust: int = 0  # この信頼度以上でないと話さない
     short: str | None = None  # はい/いいえで答えられる質問への短い答え
+    follow_up: str | None = None  # 直近の事情への文脈依存の追加質問に答える文
     hold: str | None = None  # 信頼度が足りないときのはぐらかし
     again: str | None = None  # 同じことをもう一度聞かれたとき
     volunteer: bool = True  # 聞かれなくても、話の流れで自分から話すか

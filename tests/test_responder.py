@@ -3,7 +3,7 @@
 import pytest
 
 from azile.knowledge import load_all_scenarios
-from azile.responder import is_backchannel, is_closed_question
+from azile.responder import is_backchannel, is_closed_question, is_contextual_followup
 from azile.session import Knowledge, Session
 
 SCENARIOS = {s.id: s for s in load_all_scenarios()}
@@ -41,6 +41,14 @@ def test_asking_again_refers_to_what_was_said():
     s.send("いつ頃からそう感じていますか？")
     turn = s.send("それはいつからでしたっけ？")
     assert turn.reply.startswith("さっきも話しましたけど、")
+
+
+def test_contextual_followup_answers_from_the_most_recently_revealed_fact():
+    s = _session("work_stress")
+    s.send("仕事の量はどれくらい多いんですか？")
+    turn = s.send("その続きはどうなりましたか？")
+
+    assert turn.reply == _fact(s, "workload").follow_up
 
 
 def test_paraphrase_of_known_fact_is_confirmed():
@@ -109,3 +117,5 @@ def test_helpers():
     assert is_backchannel("うん")
     assert is_backchannel("なるほど。")
     assert not is_backchannel("なるほど、それは大変でしたね。")
+    assert is_contextual_followup("その続きはどうなりましたか？")
+    assert not is_contextual_followup("それはつらかったですね。")
