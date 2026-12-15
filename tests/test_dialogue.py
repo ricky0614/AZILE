@@ -40,3 +40,23 @@ def test_early_advice_uses_state_before_the_turn(dialogue):
     classification = Classification(label=Label.ADVICE)
     assert dialogue.is_early_advice(classification, ConsultantState(trust=59))
     assert not dialogue.is_early_advice(classification, ConsultantState(trust=60))
+
+
+def test_positive_secondary_label_does_not_offset_mixed_early_advice(dialogue):
+    classification = Classification(
+        label=Label.ADVICE,
+        matched_labels=[Label.ADVICE, Label.EMPATHY],
+    )
+    after = dialogue.next_state(ConsultantState(trust=30), classification)
+
+    assert (after.trust, after.emotion) == (20, -10)
+
+
+def test_positive_secondary_label_adds_listening_bonus_when_no_harmful_label(dialogue):
+    classification = Classification(
+        label=Label.PROBE,
+        matched_labels=[Label.PROBE, Label.EMPATHY],
+    )
+    after = dialogue.next_state(ConsultantState(trust=30), classification)
+
+    assert (after.trust, after.emotion) == (39, 4)

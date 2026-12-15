@@ -42,8 +42,20 @@ def test_classification_keeps_all_labels_for_evaluation(classifier):
     result = classifier.classify("つらかったですね。どうして休めなかったんですか？")
     assert result.label == Label.PROBE
     assert result.matched_labels == [Label.PROBE, Label.EMPATHY]
+    assert [segment.label for segment in result.segments] == [Label.EMPATHY, Label.PROBE]
+    assert [segment.text for segment in result.segments] == [
+        "つらかったですね。",
+        "どうして休めなかったんですか？",
+    ]
 
 
 def test_base_form_matching(classifier):
     # 「苦しく」は辞書にないが、原形「苦しい」で当たる
     assert classifier.classify("苦しくなりますよね").matched_keywords == ["苦しい"]
+
+
+@pytest.mark.parametrize("text", ["それは？』", 'それは?"', "「それは？」"])
+def test_question_without_keywords_stays_probe_when_quoted(classifier, text):
+    result = classifier.classify(text)
+    assert result.label == Label.PROBE
+    assert result.segments[0].label == Label.PROBE

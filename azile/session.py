@@ -5,7 +5,7 @@ UI（app.py）やテストはこのクラスだけを使えばよい。
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from azile.classifier import Classifier
 from azile.dialogue import DialogueManager
@@ -19,7 +19,7 @@ from azile.knowledge import (
     load_evaluation_rules,
     load_keywords,
 )
-from azile.models import ConsultantState, EvaluationResult, Turn
+from azile.models import Classification, ConsultantState, EvaluationResult, Turn
 from azile.responder import Responder
 
 
@@ -45,12 +45,30 @@ class Session:
     def __post_init__(self) -> None:
         self.classifier = Classifier(self.knowledge.keywords)
         self.dialogue = DialogueManager(self.knowledge.dialogue_rules)
-        self.responder = Responder(self.scenario)
+        self.responder = Responder(
+            self.scenario,
+            self.knowledge.dialogue_rules.response_emotion_bands,
+        )
+
+        def early_advice_by_segment(turn: Turn) -> list[bool]:
+            state = turn.state_before
+            segments = turn.classification.segments
+            if not segments:
+                return [self.dialogue.is_early_advice(turn.classification, state)]
+            results = []
+            for segment in segments:
+                classification = Classification(
+                    label=segment.label,
+                    matched_keywords=segment.matched_keywords,
+                    matched_labels=segment.matched_labels,
+                )
+                results.append(self.dialogue.is_early_advice(classification, state))
+                state = self.dialogue.next_segment_state(state, classification)
+            return results
+
         self.evaluator = Evaluator(
             self.knowledge.evaluation_rules,
-            is_early_advice=lambda t: self.dialogue.is_early_advice(
-                t.classification, t.state_before
-            ),
+            is_early_advice=early_advice_by_segment,
         )
         self.state: ConsultantState = self.dialogue.initial_state()
         self.opening: str = self.responder.opening()
@@ -68,10 +86,25 @@ class Session:
         """ユーザの発話を受け取り、相談者の返答を返す。"""
         if self.finished:
             raise RuntimeError("この対話はすでに終了しています")
+        if not user_text.strip():
+            raise ValueError("発話は空にできません")
         classification = self.classifier.classify(user_text)
         before = self.state
-        after = self.dialogue.next_state(before, classification)
-        reply = self.responder.reply(classification, before, after, user_text)
+        current = before
+        replies = []
+        for segment in classification.segments:
+            segment_classification = Classification(
+                label=segment.label,
+                matched_keywords=segment.matched_keywords,
+                matched_labels=segment.matched_labels,
+            )
+            after_segment = self.dialogue.next_segment_state(current, segment_classification)
+            replies.append(
+                self.responder.reply(segment_classification, current, after_segment, segment.text)
+            )
+            current = after_segment
+        after = replace(current, turn=before.turn + 1)
+        reply = "".join(replies)
         turn = Turn(len(self.turns), user_text, classification, reply, before, after)
         self.turns.append(turn)
         self.state = after

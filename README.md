@@ -27,3 +27,4 @@ streamlit run app.py
 - [docs/team-work-plan.md](docs/team-work-plan.md) — 6人の作業内容・完了条件・統合手順
 - [docs/members.md](docs/members.md) — メンバーと担当・接続確認
 - [docs/work-log-2026-12-02.md](docs/work-log-2026-12-02.md) — 2026-12-02 の作業記録
+- [docs/work-log-2026-12-15-abe.md](docs/work-log-2026-12-15-abe.md) — 2026-12-15 阿部の作業記録・改善Issueの実装内容

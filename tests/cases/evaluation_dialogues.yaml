@@ -1,0 +1,87 @@
+- id: empty_dialogue
+  scenario: work_stress
+  turns: []
+  scores: {empathy: 0, paraphrase: 0, probe: 0, advice_timing: 0, no_criticism: 0}
+  total: 0
+  feedback_contains:
+    - 受け止める言葉を増やしましょう
+    - 助言を行うタイミングが早いです
+
+- id: balanced_listening
+  scenario: work_stress
+  turns:
+    - それはつらかったですね。
+    - つまり仕事量が増えたということですね。
+    - 具体的にはどんな仕事が増えたんですか？
+    - 大変でしたね。
+  scores: {empathy: 20, paraphrase: 20, probe: 20, advice_timing: 20, no_criticism: 20}
+  total: 100
+  feedback_contains:
+    - 受け止める言葉をしっかり使えています
+    - 言い換えて確認できています
+    - 掘り下げる質問ができています
+    - 助言を急がず
+    - 相手を否定せず
+
+- id: question_only
+  scenario: work_stress
+  turns:
+    - 具体的にはどんなことがあったんですか？
+    - 具体的にはどんなことがあったんですか？
+    - 具体的にはどんなことがあったんですか？
+    - 具体的にはどんなことがあったんですか？
+  scores: {empathy: 0, paraphrase: 0, probe: 20, advice_timing: 20, no_criticism: 20}
+  total: 60
+  feedback_contains:
+    - 相手の気持ちを受け止める言葉を増やしましょう
+
+- id: early_advice
+  scenario: work_stress
+  turns:
+    - 上司に相談してみたらどうですか。
+    - それはつらかったですね。
+  scores: {empathy: 20, paraphrase: 0, probe: 0, advice_timing: 10, no_criticism: 20}
+  total: 50
+  feedback_contains:
+    - 1回目の発言：信頼関係ができる前に助言しています。
+
+- id: criticism
+  scenario: work_stress
+  turns:
+    - 気にしすぎですよ。
+  scores: {empathy: 0, paraphrase: 0, probe: 0, advice_timing: 20, no_criticism: 10}
+  total: 30
+  feedback_contains:
+    - 1回目の発言：相手を否定・批判する表現が含まれています。
+    - 相談者が反発してしまう場面がありました。
+
+- id: mixed_empathy_and_probe
+  scenario: work_stress
+  turns:
+    - それはつらかったですね。どうして休めなかったんですか？
+  scores: {empathy: 20, paraphrase: 0, probe: 20, advice_timing: 20, no_criticism: 20}
+  total: 80
+  feedback_contains:
+    - 1回目の発言で、相談者の気持ちを受け止めています。
+    - 1回目の発言で、相談者が話を続けやすい質問をしています。
+
+- id: advice_at_trust_threshold
+  scenario: work_stress
+  turns:
+    - それはつらかったですね。
+    - それはつらかったですね。
+    - それはつらかったですね。
+    - 上司に相談してみたらどうですか。
+  scores: {empathy: 20, paraphrase: 0, probe: 0, advice_timing: 20, no_criticism: 20}
+  total: 60
+  feedback_contains:
+    - 助言を急がず、まず話を聞くことができています。
+
+- id: segment_ratio_inside_one_user_turn
+  scenario: work_stress
+  turns:
+    - 今日は晴れです。今日は晴れです。今日は晴れです。今日は晴れです。具体的にはどんなことがあったんですか？
+  scores: {empathy: 0, paraphrase: 0, probe: 16, advice_timing: 20, no_criticism: 20}
+  total: 56
+  feedback_contains:
+    - 1回目の発言で、相談者が話を続けやすい質問をしています。

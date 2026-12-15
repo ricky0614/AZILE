@@ -19,7 +19,7 @@
 
 from __future__ import annotations
 
-from azile.classifier import normalize, to_base_form
+from azile.classifier import normalize, strip_closing_quotes, to_base_form
 from azile.knowledge import Fact, Scenario
 from azile.models import Classification, ConsultantState, Label, Stage
 
@@ -52,13 +52,24 @@ _VOLUNTEER_WINDOW = 45
 
 # 「うん」「なるほど」だけの相づち（続きを促す）
 _BACKCHANNELS = ("うん", "はい", "ええ", "なるほど", "そうなんだ", "そっか", "それで", "うんうん")
+_CONTEXT_REFERENCES = ("それ", "その", "さっき")
+_FOLLOW_UP_CUES = (
+    "続き",
+    "もう少し",
+    "詳しく",
+    "くわしく",
+    "どうでした",
+    "どうな",
+    "教えて",
+    "聞かせて",
+)
 # 答えの前に反応を付けるラベル
 _REACTION_LABELS = (Label.EMPATHY, Label.PARAPHRASE)
 
 
 def is_closed_question(text: str) -> bool:
     """「〜ですか？」のように、はい/いいえで答えられる質問かどうか。"""
-    t = normalize(text).rstrip("。.!！ ")
+    t = strip_closing_quotes(normalize(text)).rstrip("。.!！ ")
     if not t.endswith(_QUESTION_ENDINGS):
         return False
     return not any(w in t for w in _OPEN_QUESTION_WORDS)
@@ -70,10 +81,23 @@ def is_backchannel(text: str) -> bool:
     return 0 < len(t) <= 8 and t.startswith(_BACKCHANNELS)
 
 
+def is_contextual_followup(text: str) -> bool:
+    """直近の話題を指す、追加質問や話の続きを求める発話かどうか。"""
+    t = strip_closing_quotes(normalize(text))
+    has_reference = any(reference in t for reference in _CONTEXT_REFERENCES)
+    has_question = t.endswith(("?", "か", "かな", "の"))
+    return has_reference and (has_question or any(cue in t for cue in _FOLLOW_UP_CUES))
+
+
 class Responder:
-    def __init__(self, scenario: Scenario):
+    def __init__(self, scenario: Scenario, emotion_bands: dict[str, int] | None = None):
         self.scenario = scenario
+        self.emotion_bands = emotion_bands or {
+            "unsettled_below": -20,
+            "relieved_at_least": 20,
+        }
         self.revealed: list[str] = []  # 話した事情の id（話した順）
+        self._last_fact_id: str | None = None
         self._used: set[str] = set()  # 使った反応・はぐらかし（繰り返さないため）
         self._last_reply: str | None = None
         self._topics = {f.id: [normalize(t) for t in f.topics] for f in scenario.facts}
@@ -91,10 +115,26 @@ class Responder:
         user_text: str = "",
     ) -> str:
         text = self._compose(classification, before, after, user_text)
+        if (
+            after.stage == before.stage
+            and after.stage != Stage.RESISTANT
+            and classification.label not in (Label.ADVICE, Label.CRITICISM)
+        ):
+            text = self._add_emotion_reaction(text, after.emotion)
         if text == self._last_reply:
             text = self._stuck()
         self._last_reply = text
         return text
+
+    def _add_emotion_reaction(self, text: str, emotion: int) -> str:
+        if emotion < self.emotion_bands["unsettled_below"]:
+            band = "unsettled"
+        elif emotion >= self.emotion_bands["relieved_at_least"]:
+            band = "relieved"
+        else:
+            return text
+        reaction = self._take(self.scenario.emotion_responses.get(band, []))
+        return f"{reaction}{text}" if reaction else text
 
     def asked_facts(self, user_text: str) -> list[Fact]:
         """発話が触れている事情（topics が当たったもの）を返す。
@@ -128,14 +168,27 @@ class Responder:
 
         if stage != before.stage and stage in self.scenario.stage_entry:
             # 心を開いた瞬間でも、聞かれたことにはまず答える
-            answer = None if stage == Stage.RESISTANT else self._answer(user_text, after.trust)
+            answer = (
+                None
+                if stage == Stage.RESISTANT
+                else self._answer(
+                    user_text,
+                    after.trust,
+                    allow_contextual_followup=bool(labels & {Label.PROBE, Label.PARAPHRASE}),
+                )
+            )
             entry = self._stage_entry(stage, after.trust, skip_if_told=answer is not None)
             return "".join(p for p in (answer, entry) if p) or self._stuck()
 
         if stage == Stage.RESISTANT or label in (Label.ADVICE, Label.CRITICISM):
             return self._reaction(stage, label) or self._stuck()
 
-        content = self._answer(user_text, after.trust, confirming=label == Label.PARAPHRASE)
+        content = self._answer(
+            user_text,
+            after.trust,
+            confirming=label == Label.PARAPHRASE,
+            allow_contextual_followup=bool(labels & {Label.PROBE, Label.PARAPHRASE}),
+        )
         answered = content is not None
         # 共感・掘り下げ・相づちには、まだ話していない事情を自分から話す
         # （確認・言い換えには「そうなんです」と返すだけにする）
@@ -161,7 +214,14 @@ class Responder:
             return self._reaction(stage, label) or self._stuck()
         return "".join(parts)
 
-    def _answer(self, user_text: str, trust: int, *, confirming: bool = False) -> str | None:
+    def _answer(
+        self,
+        user_text: str,
+        trust: int,
+        *,
+        confirming: bool = False,
+        allow_contextual_followup: bool = False,
+    ) -> str | None:
         """発話が触れている事情について答える。触れていなければ None。
 
         confirming: 言い換え・確認の発話。もう話した事情の確認なら、答えずに
@@ -169,9 +229,14 @@ class Responder:
         """
         asked = self.asked_facts(user_text)
         if not asked:
+            if allow_contextual_followup and is_contextual_followup(user_text):
+                fact = self.scenario.fact(self._last_fact_id) if self._last_fact_id else None
+                if fact and fact.id in self.revealed:
+                    return fact.follow_up
             return None
         # いちばん当てはまる事情に答える
         fact = asked[0]
+        self._last_fact_id = fact.id
         if fact.id in self.revealed:
             if confirming:
                 return None
@@ -202,6 +267,7 @@ class Responder:
 
     def _reveal(self, fact: Fact) -> str:
         self.revealed.append(fact.id)
+        self._last_fact_id = fact.id
         return fact.text
 
     def _stage_entry(self, stage: Stage, trust: int, *, skip_if_told: bool) -> str | None:

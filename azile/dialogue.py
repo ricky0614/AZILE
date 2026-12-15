@@ -43,27 +43,47 @@ class DialogueManager:
         return Stage.GUARDED
 
     def next_state(self, state: ConsultantState, classification: Classification) -> ConsultantState:
+        current = state
+        segments = classification.segments
+        if segments:
+            for segment in segments:
+                current = self.next_segment_state(
+                    current,
+                    Classification(
+                        label=segment.label,
+                        matched_keywords=segment.matched_keywords,
+                        matched_labels=segment.matched_labels,
+                    ),
+                )
+        else:
+            current = self.next_segment_state(current, classification)
+        return replace(current, turn=state.turn + 1)
+
+    def next_segment_state(
+        self, state: ConsultantState, classification: Classification
+    ) -> ConsultantState:
+        """1文分の効果を適用する。セッションのターン数はここでは進めない。"""
         effect = self.rules.effects.get(classification.label)
         d_trust = effect.trust if effect else 0
         d_emotion = effect.emotion if effect else 0
-        # 「つらいですね。具体的には？」のように主ラベル以外の良い要素も含む発話は少し上乗せ
-        extras = {lbl for lbl in classification.matched_labels if lbl != classification.label}
-        n_extra = len(extras & _LISTENING_LABELS)
-        d_trust += self.rules.extra_label_bonus.trust * n_extra
-        d_emotion += self.rules.extra_label_bonus.emotion * n_extra
+        labels = set(classification.matched_labels or [classification.label])
+        # 助言・批判を含む混合発話は相談者が傷つく可能性があるため、良い要素の加点はしない。
+        if not labels & {Label.ADVICE, Label.CRITICISM}:
+            extras = {lbl for lbl in labels if lbl != classification.label}
+            n_extra = len(extras & _LISTENING_LABELS)
+            d_trust += self.rules.extra_label_bonus.trust * n_extra
+            d_emotion += self.rules.extra_label_bonus.emotion * n_extra
         if self.is_early_advice(classification, state):
             d_trust += self.rules.early_advice_effect.trust
             d_emotion += self.rules.early_advice_effect.emotion
 
         trust = _clamp(state.trust + d_trust, 0, 100)
         emotion = _clamp(state.emotion + d_emotion, -100, 100)
-        # TODO(対話設計): 段階の遷移条件を感情や直近の発話履歴も考慮するよう拡張
         return replace(
             state,
             trust=trust,
             emotion=emotion,
             stage=self.decide_stage(trust, emotion),
-            turn=state.turn + 1,
         )
 
     def is_finished(self, state: ConsultantState) -> bool:

@@ -34,11 +34,74 @@ def test_criticism_makes_consultant_resistant(session):
     assert turn.reply == session.scenario.stage_entry[Stage.RESISTANT]
 
 
+def test_unsettled_emotion_reply_is_reached_in_a_real_dialogue(session):
+    session.send("いつから遅くなったんですか？")
+    session.send("それは甘えじゃないですか。")
+    assert session.state.trust == 15
+    assert session.state.emotion == -25
+
+    turn = session.send("具体的にはどんなことがあったんですか？")
+
+    assert turn.state_after.emotion == -25
+    assert turn.reply.startswith("そのことを考えると、まだ気持ちが落ち着かなくて")
+
+
 def test_early_advice_lowers_trust(session):
     before = session.state.trust
     turn = session.send("上司に相談してみたらどうですか。")
     assert turn.classification.label == Label.ADVICE
     assert session.state.trust < before
+
+
+@pytest.mark.parametrize("text", ["", " \n\t "])
+def test_empty_user_text_is_rejected_without_consuming_a_turn(session, text):
+    initial_state = session.state
+
+    with pytest.raises(ValueError, match="発話は空にできません"):
+        session.send(text)
+
+    assert session.state == initial_state
+    assert session.turns == []
+
+
+@pytest.mark.parametrize(
+    "utterance, expected_score, expected_early_advice",
+    [
+        (
+            "それはつらかったですね。上司に相談してみたらどうですか。",
+            20,
+            False,
+        ),
+        (
+            "上司に相談してみたらどうですか。それはつらかったですね。",
+            10,
+            True,
+        ),
+    ],
+)
+def test_early_advice_evaluation_uses_state_at_each_sentence(
+    session, utterance, expected_score, expected_early_advice
+):
+    session.send("それはつらかったですね。")
+    session.send("それはつらかったですね。")
+    session.send("具体的にはどんなことがあったんですか？")
+    assert session.state.trust == 55
+
+    turn = session.send(utterance)
+    assert [segment.label for segment in turn.classification.segments] == [
+        Label.EMPATHY if expected_score == 20 else Label.ADVICE,
+        Label.ADVICE if expected_score == 20 else Label.EMPATHY,
+    ]
+    result = session.evaluate()
+    advice_timing = next(
+        category for category in result.categories if category.key == "advice_timing"
+    )
+    assert advice_timing.score == expected_score
+    has_early_advice_feedback = any(
+        item.turn_index == turn.index and "信頼関係ができる前" in item.message
+        for item in result.feedback
+    )
+    assert has_early_advice_feedback is expected_early_advice
 
 
 def test_session_finishes_after_max_turns(session):
@@ -73,6 +136,18 @@ def test_good_listening_scores_high(session):
     assert result.total >= 80
 
 
+def test_academic_balance_scenario_supports_listening_to_honest_flow():
+    scenario = next(s for s in load_all_scenarios() if s.id == "academic_balance")
+    session = Session(scenario=scenario, knowledge=Knowledge.load_default())
+    session.send("時間割はどうなっていますか？")
+    for _ in range(4):
+        turn = session.send("それはつらかったですね。")
+
+    assert session.state.stage == Stage.HONEST
+    assert scenario.fact("feeling").text in turn.reply
+    assert session.evaluate().max_total == 100
+
+
 # --- 結合テスト: 全シナリオで Session を通した対話フローを確認する ---
 
 ALL_SCENARIOS = load_all_scenarios()
@@ -89,7 +164,7 @@ def _known_texts(session):
     texts = {r for by_label in sc.responses.values() for rs in by_label.values() for r in rs}
     texts |= set(sc.stage_entry.values()) | set(sc.hold) | set(sc.stuck)
     for f in sc.facts:
-        texts |= {t for t in (f.text, f.short, f.hold, f.again) if t}
+        texts |= {t for t in (f.text, f.short, f.follow_up, f.hold, f.again) if t}
     return texts
 
 
@@ -129,6 +204,19 @@ def test_one_turn_classifies_updates_state_replies_and_records(any_session):
     assert any_session.turns == [turn]
     assert turn.index == 0
     assert turn.user_text == "それはつらかったですね。"
+
+
+def test_multi_sentence_turn_updates_state_and_replies_in_sentence_order(session):
+    turn = session.send("それはつらかったですね。どうして休めなかったんですか？")
+
+    assert [segment.label for segment in turn.classification.segments] == [
+        Label.EMPATHY,
+        Label.PROBE,
+    ]
+    assert turn.state_after.turn == 1
+    assert turn.state_after.trust == 45
+    assert "そう言ってもらえると" in turn.reply
+    assert "どうしてなんでしょうね" in turn.reply
 
 
 def test_turn_history_is_chained(any_session):

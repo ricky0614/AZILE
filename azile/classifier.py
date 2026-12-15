@@ -20,10 +20,12 @@ from functools import lru_cache
 from janome.tokenizer import Tokenizer
 
 from azile.knowledge import KeywordEntry
-from azile.models import Classification, Label
+from azile.models import Classification, ClassifiedSegment, Label
 
 _QUESTION_ENDINGS = ("?",)  # 正規化で「？」も「?」になる
 _CLAUSE_ENDS = "。!?、,."
+_SENTENCE_ENDINGS = ".!?。！？"
+_CLOSING_QUOTES = "」』）】”’\"'"
 # 「甘えじゃないですか」「気にしすぎじゃないの」のような反語（＝批判）の文末
 _RHETORICAL_ENDINGS = ("か", "の", "かな", "かね")
 
@@ -43,6 +45,11 @@ def normalize(text: str) -> str:
     return _katakana_to_hiragana(text).strip()
 
 
+def strip_closing_quotes(text: str) -> str:
+    """文末の閉じ括弧・引用符を取り除く。"""
+    return text.rstrip(_CLOSING_QUOTES)
+
+
 @lru_cache(maxsize=1)
 def _tokenizer() -> Tokenizer:
     # 辞書の読み込みに時間がかかるので 1 回だけ作る
@@ -56,6 +63,31 @@ def to_base_form(text: str) -> str:
         base = token.base_form
         parts.append(token.surface if base == "*" else base)
     return "".join(parts)
+
+
+def split_sentences(text: str) -> list[str]:
+    """文末記号で発話を分け、閉じ括弧は直前の文に残す。"""
+    parts = []
+    start = 0
+    index = 0
+    while index < len(text):
+        if text[index] in _SENTENCE_ENDINGS or text[index] in "\r\n":
+            end = index + 1
+            while end < len(text) and text[end] in _SENTENCE_ENDINGS:
+                end += 1
+            while end < len(text) and text[end] in _CLOSING_QUOTES:
+                end += 1
+            part = text[start:end].strip()
+            if part:
+                parts.append(part)
+            start = end
+            index = end
+        else:
+            index += 1
+    remainder = text[start:].strip()
+    if remainder:
+        parts.append(remainder)
+    return parts or [text.strip()]
 
 
 def _is_negated(
@@ -133,7 +165,7 @@ class Classifier:
                 hits.setdefault(label, []).append(kw)
         return hits
 
-    def classify(self, text: str) -> Classification:
+    def _classify_segment(self, text: str) -> ClassifiedSegment:
         hits = self.find_labels(text)
         if hits:
             label = min(hits, key=lambda lbl: self._priority.get(lbl, len(self._priority) + 1))
@@ -141,11 +173,35 @@ class Classifier:
                 hits,
                 key=lambda lbl: self._priority.get(lbl, len(self._priority) + 1),
             )
-            return Classification(
+            return ClassifiedSegment(
+                text=text,
                 label=label,
                 matched_keywords=hits[label],
                 matched_labels=matched_labels,
             )
-        if normalize(text).endswith(_QUESTION_ENDINGS):
-            return Classification(label=Label.PROBE, matched_labels=[Label.PROBE])
-        return Classification(label=Label.OTHER, matched_labels=[Label.OTHER])
+        if strip_closing_quotes(normalize(text)).endswith(_QUESTION_ENDINGS):
+            return ClassifiedSegment(text=text, label=Label.PROBE, matched_labels=[Label.PROBE])
+        return ClassifiedSegment(text=text, label=Label.OTHER, matched_labels=[Label.OTHER])
+
+    def classify(self, text: str) -> Classification:
+        """発話全体の要約分類と、順序を保った文単位の分類を返す。"""
+        segments = [self._classify_segment(part) for part in split_sentences(text)]
+        matched_labels = sorted(
+            {label for segment in segments for label in segment.matched_labels},
+            key=lambda lbl: self._priority.get(lbl, len(self._priority) + 1),
+        )
+        label = min(
+            matched_labels, key=lambda lbl: self._priority.get(lbl, len(self._priority) + 1)
+        )
+        matched_keywords = [
+            keyword
+            for segment in segments
+            if segment.label == label
+            for keyword in segment.matched_keywords
+        ]
+        return Classification(
+            label=label,
+            matched_keywords=matched_keywords,
+            matched_labels=matched_labels,
+            segments=segments,
+        )

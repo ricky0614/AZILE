@@ -94,6 +94,9 @@ class DialogueRules:
     max_turns: int
     # 主ラベル以外に共感・確認・掘り下げも含む発話へのおまけ（1ラベルごと）
     extra_label_bonus: Effect = field(default_factory=Effect)
+    response_emotion_bands: dict[str, int] = field(
+        default_factory=lambda: {"unsettled_below": -20, "relieved_at_least": 20}
+    )
 
 
 def load_dialogue_rules(path: Path | None = None) -> DialogueRules:
@@ -116,6 +119,10 @@ def load_dialogue_rules(path: Path | None = None) -> DialogueRules:
         ],
         max_turns=raw["max_turns"],
         extra_label_bonus=Effect(**raw.get("extra_label_bonus", {})),
+        response_emotion_bands=raw.get(
+            "response_emotion_bands",
+            {"unsettled_below": -20, "relieved_at_least": 20},
+        ),
     )
 
 
@@ -173,6 +180,7 @@ class Fact:
     topics: list[str] = field(default_factory=list)  # これを含む発話で「聞かれた」とみなす
     min_trust: int = 0  # この信頼度以上でないと話さない
     short: str | None = None  # はい/いいえで答えられる質問への短い答え
+    follow_up: str | None = None  # 直近の事情への文脈依存の追加質問に答える文
     hold: str | None = None  # 信頼度が足りないときのはぐらかし
     again: str | None = None  # 同じことをもう一度聞かれたとき
     volunteer: bool = True  # 聞かれなくても、話の流れで自分から話すか
@@ -191,6 +199,7 @@ class Scenario:
     # responses[段階][ラベル or "default"] = 返答候補（相づち・反応。使い切ったら default → stuck）
     responses: dict[Stage, dict[str, list[str]]]
     facts: list[Fact] = field(default_factory=list)
+    emotion_responses: dict[str, list[str]] = field(default_factory=dict)
     hold: list[str] = field(default_factory=list)  # 共通のはぐらかし
     stuck: list[str] = field(default_factory=list)  # 話すことが尽きたとき
 
@@ -229,6 +238,7 @@ def load_scenario(path: Path) -> Scenario:
         stage_entry=stage_entry,
         responses={Stage(k): v for k, v in raw["responses"].items()},
         facts=facts,
+        emotion_responses=raw.get("emotion_responses", {}),
         hold=raw.get("hold", []),
         stuck=raw.get("stuck", []),
     )
