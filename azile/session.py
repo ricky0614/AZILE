@@ -19,7 +19,7 @@ from azile.knowledge import (
     load_evaluation_rules,
     load_keywords,
 )
-from azile.models import Classification, ConsultantState, EvaluationResult, Turn
+from azile.models import Classification, ConsultantState, EvaluationResult, Label, Turn
 from azile.responder import Responder
 
 
@@ -91,20 +91,37 @@ class Session:
         classification = self.classifier.classify(user_text)
         before = self.state
         current = before
+        # 状態は文ごとに更新する。返答は「その他」（相づち）以外の文にだけ作る。
+        # すべて「その他」なら最後の文にだけ返す（相づちの 1 文ずつに返答を重ねない）。
+        segments = classification.segments
+        has_meaningful = any(segment.label != Label.OTHER for segment in segments)
         replies = []
-        for segment in classification.segments:
+        unanswered_from = before  # まだ返答していない文が始まった時点の状態
+        for i, segment in enumerate(segments):
             segment_classification = Classification(
                 label=segment.label,
                 matched_keywords=segment.matched_keywords,
                 matched_labels=segment.matched_labels,
             )
             after_segment = self.dialogue.next_segment_state(current, segment_classification)
-            replies.append(
-                self.responder.reply(segment_classification, current, after_segment, segment.text)
-            )
+            is_last = i == len(segments) - 1
+            stage_changed = after_segment.stage != unanswered_from.stage
+            if (
+                segment.label != Label.OTHER
+                or (is_last and not has_meaningful)
+                or (is_last and stage_changed)
+            ):
+                # 飛ばした相づちで段階が変わっていても気づけるよう、
+                # 返答していない文が始まった時点の状態を before として渡す
+                replies.append(
+                    self.responder.reply(
+                        segment_classification, unanswered_from, after_segment, segment.text
+                    )
+                )
+                unanswered_from = after_segment
             current = after_segment
         after = replace(current, turn=before.turn + 1)
-        reply = "".join(replies)
+        reply = self.responder.finish_turn(replies)
         turn = Turn(len(self.turns), user_text, classification, reply, before, after)
         self.turns.append(turn)
         self.state = after

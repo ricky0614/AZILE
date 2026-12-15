@@ -100,6 +100,8 @@ class Responder:
         self._last_fact_id: str | None = None
         self._used: set[str] = set()  # 使った反応・はぐらかし（繰り返さないため）
         self._last_reply: str | None = None
+        self._last_turn_reply: str | None = None
+        self._stuck_index = 0  # stuck を使い切ったあと、全候補を順に回すための位置
         self._topics = {f.id: [normalize(t) for t in f.topics] for f in scenario.facts}
 
     def opening(self) -> str:
@@ -124,6 +126,19 @@ class Responder:
         if text == self._last_reply:
             text = self._stuck()
         self._last_reply = text
+        return text
+
+    def finish_turn(self, replies: list[str]) -> str:
+        """1 ターン分の返答（文ごとの返答）をつなげる。
+
+        文ごとの重複チェックだけでは、2 文の発話で「①②」→「①②」のように
+        ターン全体が前回と同じになることがあるので、ここでもう一度確かめる。
+        """
+        text = "".join(replies)
+        if not text or text == self._last_turn_reply:
+            text = self._stuck(avoid={self._last_turn_reply})
+            self._last_reply = text
+        self._last_turn_reply = text
         return text
 
     def _add_emotion_reaction(self, text: str, emotion: int) -> str:
@@ -311,12 +326,19 @@ class Responder:
             return fact.hold
         return self._take(self.scenario.hold) or _DEFAULT_HOLD
 
-    def _stuck(self) -> str:
+    def _stuck(self, avoid: set[str | None] | None = None) -> str:
+        avoid = {self._last_reply, *(avoid or set())}
         text = self._take(self.scenario.stuck)
-        if text:
+        if text and text not in avoid:
             return text
-        # 尽きたら、直前と違うものを使い回す
-        for candidate in [*self.scenario.stuck, _DEFAULT_STUCK, _FALLBACK_REPLY]:
-            if candidate != self._last_reply:
+        # 尽きたら、全候補を順番に使い回す（直前と同じものは飛ばす）
+        candidates = list(self.scenario.stuck) or [_DEFAULT_STUCK]
+        for _ in range(len(candidates)):
+            candidate = candidates[self._stuck_index % len(candidates)]
+            self._stuck_index += 1
+            if candidate not in avoid:
+                return candidate
+        for candidate in (_DEFAULT_STUCK, _FALLBACK_REPLY):
+            if candidate not in avoid:
                 return candidate
         return _FALLBACK_REPLY

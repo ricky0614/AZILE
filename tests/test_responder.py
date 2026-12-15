@@ -142,3 +142,15 @@ def test_responder_adds_emotion_specific_reaction(emotion, band):
     reply = responder.reply(Classification(label=Label.OTHER), before, after, "なるほど。")
 
     assert reply.startswith(scenario.emotion_responses[band][0])
+
+
+@pytest.mark.parametrize("scenario_id", SCENARIOS)
+def test_stuck_rotates_through_all_candidates_after_they_are_used(scenario_id):
+    scenario = SCENARIOS[scenario_id]
+    responder = Responder(scenario)
+    seen = [responder._stuck() for _ in range(len(scenario.stuck) * 3)]
+    # 使い切ったあとも、特定の 2 件だけに固定されず全候補を使う
+    later = seen[len(scenario.stuck) :]
+    assert set(later) == set(scenario.stuck)
+    for prev, nxt in zip(seen, seen[1:], strict=False):
+        assert prev != nxt

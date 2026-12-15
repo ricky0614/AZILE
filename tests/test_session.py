@@ -253,3 +253,45 @@ def test_send_after_finish_does_not_change_history(any_session):
         any_session.send("もう一度")
     assert any_session.turns == turns_before
     assert any_session.state == state_before
+
+
+# 2 文以上の相づちが続いても、前のターンとまったく同じ返答を繰り返さない
+_MULTI_SENTENCE_BACKCHANNELS = [
+    "分かりました。ゆっくり考えましょう。",
+    "確かに。すみませんでした。",
+    "はい。大丈夫ですよ。",
+]
+
+
+def test_multi_sentence_backchannels_never_repeat_the_previous_turn(any_session):
+    replies = []
+    i = 0
+    while not any_session.finished:
+        text = _MULTI_SENTENCE_BACKCHANNELS[i % len(_MULTI_SENTENCE_BACKCHANNELS)]
+        replies.append(any_session.send(text).reply)
+        i += 1
+    for prev, nxt in zip(replies, replies[1:], strict=False):
+        assert prev != nxt
+
+
+def test_multi_sentence_other_only_turn_gets_a_single_reply(any_session):
+    turn = any_session.send("分かりました。ゆっくり考えましょう。")
+    assert [segment.label for segment in turn.classification.segments] == [
+        Label.OTHER,
+        Label.OTHER,
+    ]
+    # 相づちの 1 文ずつに返答を重ねず、シナリオの 1 文だけで返す
+    assert turn.reply in _known_texts(any_session)
+
+
+def test_backchannel_sentence_is_not_answered_separately_from_a_meaningful_one(any_session):
+    turn = any_session.send("なるほど。それはつらかったですね。")
+    assert [segment.label for segment in turn.classification.segments] == [
+        Label.OTHER,
+        Label.EMPATHY,
+    ]
+    # 「なるほど。」に事情を話してから共感に反応する、という順にはならない
+    empathy_reaction = any_session.scenario.responses[Stage.GUARDED]["empathy"][0]
+    assert turn.reply.startswith(empathy_reaction)
+    # 事情は 1 つだけ話す（相づちの分まで話を進めない）
+    assert len(any_session.responder.revealed) == 1
