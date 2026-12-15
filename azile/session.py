@@ -5,7 +5,7 @@ UI（app.py）やテストはこのクラスだけを使えばよい。
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from azile.classifier import Classifier
 from azile.dialogue import DialogueManager
@@ -19,7 +19,7 @@ from azile.knowledge import (
     load_evaluation_rules,
     load_keywords,
 )
-from azile.models import ConsultantState, EvaluationResult, Turn
+from azile.models import Classification, ConsultantState, EvaluationResult, Turn
 from azile.responder import Responder
 
 
@@ -70,8 +70,21 @@ class Session:
             raise RuntimeError("この対話はすでに終了しています")
         classification = self.classifier.classify(user_text)
         before = self.state
-        after = self.dialogue.next_state(before, classification)
-        reply = self.responder.reply(classification, before, after, user_text)
+        current = before
+        replies = []
+        for segment in classification.segments:
+            segment_classification = Classification(
+                label=segment.label,
+                matched_keywords=segment.matched_keywords,
+                matched_labels=segment.matched_labels,
+            )
+            after_segment = self.dialogue.next_segment_state(current, segment_classification)
+            replies.append(
+                self.responder.reply(segment_classification, current, after_segment, segment.text)
+            )
+            current = after_segment
+        after = replace(current, turn=before.turn + 1)
+        reply = "".join(replies)
         turn = Turn(len(self.turns), user_text, classification, reply, before, after)
         self.turns.append(turn)
         self.state = after

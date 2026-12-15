@@ -89,7 +89,7 @@ def _known_texts(session):
     texts = {r for by_label in sc.responses.values() for rs in by_label.values() for r in rs}
     texts |= set(sc.stage_entry.values()) | set(sc.hold) | set(sc.stuck)
     for f in sc.facts:
-        texts |= {t for t in (f.text, f.short, f.hold, f.again) if t}
+        texts |= {t for t in (f.text, f.short, f.follow_up, f.hold, f.again) if t}
     return texts
 
 
@@ -129,6 +129,19 @@ def test_one_turn_classifies_updates_state_replies_and_records(any_session):
     assert any_session.turns == [turn]
     assert turn.index == 0
     assert turn.user_text == "それはつらかったですね。"
+
+
+def test_multi_sentence_turn_updates_state_and_replies_in_sentence_order(session):
+    turn = session.send("それはつらかったですね。どうして休めなかったんですか？")
+
+    assert [segment.label for segment in turn.classification.segments] == [
+        Label.EMPATHY,
+        Label.PROBE,
+    ]
+    assert turn.state_after.turn == 1
+    assert turn.state_after.trust == 45
+    assert "そう言ってもらえると" in turn.reply
+    assert "どうしてなんでしょうね" in turn.reply
 
 
 def test_turn_history_is_chained(any_session):

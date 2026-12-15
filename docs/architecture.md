@@ -22,9 +22,9 @@
 ```
 ユーザ発話
   │
-  ▼ classifier.py  … 形態素・keywords.yaml で分類 → Classification(主ラベル＋全ラベル)
-  ▼ dialogue.py    … dialogue_rules.yaml で信頼度・感情・段階を更新 → ConsultantState
-  ▼ responder.py   … 聞かれた話題（facts の topics）に答える／まだ話していない事情を話す
+  ▼ classifier.py  … 形態素・keywords.yaml で文ごとに分類 → Classification(主ラベル＋全ラベル＋順序付きsegments)
+  ▼ dialogue.py    … 各文の順に状態効果を適用し、1入力につきターンを1つ進める → ConsultantState
+  ▼ responder.py   … 各文に順番に応答し、聞かれた話題（facts の topics）や直近の話題に答える
   │                  （信頼度が足りなければはぐらかす。同じ文は繰り返さない）→ 相談者の返答
   │   （1往復ごとに Turn として記録）
   ▼ evaluator.py   … evaluation_rules.yaml で全 Turn を採点 → EvaluationResult
