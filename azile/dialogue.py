@@ -46,11 +46,13 @@ class DialogueManager:
         effect = self.rules.effects.get(classification.label)
         d_trust = effect.trust if effect else 0
         d_emotion = effect.emotion if effect else 0
-        # 「つらいですね。具体的には？」のように主ラベル以外の良い要素も含む発話は少し上乗せ
-        extras = {lbl for lbl in classification.matched_labels if lbl != classification.label}
-        n_extra = len(extras & _LISTENING_LABELS)
-        d_trust += self.rules.extra_label_bonus.trust * n_extra
-        d_emotion += self.rules.extra_label_bonus.emotion * n_extra
+        labels = set(classification.matched_labels or [classification.label])
+        # 助言・批判を含む混合発話は相談者が傷つく可能性があるため、良い要素の加点はしない。
+        if not labels & {Label.ADVICE, Label.CRITICISM}:
+            extras = {lbl for lbl in labels if lbl != classification.label}
+            n_extra = len(extras & _LISTENING_LABELS)
+            d_trust += self.rules.extra_label_bonus.trust * n_extra
+            d_emotion += self.rules.extra_label_bonus.emotion * n_extra
         if self.is_early_advice(classification, state):
             d_trust += self.rules.early_advice_effect.trust
             d_emotion += self.rules.early_advice_effect.emotion
