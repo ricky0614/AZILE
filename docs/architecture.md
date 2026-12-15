@@ -27,7 +27,7 @@
   ▼ responder.py   … 各文に順番に応答し、話題・直近の文脈・感情に合った返答を選ぶ
   │                  （信頼度が足りなければはぐらかす。同じ文は繰り返さない）→ 相談者の返答
   │   （1往復ごとに Turn として記録）
-  ▼ evaluator.py   … evaluation_rules.yaml で全 Turn を採点 → EvaluationResult
+  ▼ evaluator.py   … evaluation_rules.yaml で各文(segment)を採点し、FeedbackはTurnに紐づけ → EvaluationResult
 ```
 `session.py` がこれらをまとめ、`app.py`（画面）とテストは `Session` だけを使う。
 

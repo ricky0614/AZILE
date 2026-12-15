@@ -76,3 +76,12 @@
   total: 60
   feedback_contains:
     - 助言を急がず、まず話を聞くことができています。
+
+- id: segment_ratio_inside_one_user_turn
+  scenario: work_stress
+  turns:
+    - 今日は晴れです。今日は晴れです。今日は晴れです。今日は晴れです。具体的にはどんなことがあったんですか？
+  scores: {empathy: 0, paraphrase: 0, probe: 16, advice_timing: 20, no_criticism: 20}
+  total: 56
+  feedback_contains:
+    - 1回目の発言で、相談者が話を続けやすい質問をしています。

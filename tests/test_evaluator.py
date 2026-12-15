@@ -5,7 +5,7 @@ import yaml
 
 from azile.evaluator import Evaluator
 from azile.knowledge import load_all_scenarios, load_evaluation_rules
-from azile.models import Classification, ConsultantState, Label, Stage, Turn
+from azile.models import Classification, ClassifiedSegment, ConsultantState, Label, Stage, Turn
 from azile.session import Knowledge, Session
 
 SCRIPTED_CASES = yaml.safe_load(
@@ -18,6 +18,7 @@ def make_turn(
     label: Label,
     matched_labels: list[Label] | None = None,
     trust: int = 30,
+    segments: list[ClassifiedSegment] | None = None,
 ) -> Turn:
     state = ConsultantState(trust=trust, stage=Stage.GUARDED, turn=index)
     return Turn(
@@ -26,6 +27,7 @@ def make_turn(
         classification=Classification(
             label=label,
             matched_labels=matched_labels or [label],
+            segments=segments or [],
         ),
         reply="返答",
         state_before=state,
@@ -36,9 +38,13 @@ def make_turn(
 def make_evaluator() -> Evaluator:
     return Evaluator(
         load_evaluation_rules(),
-        is_early_advice=lambda turn: (
-            turn.classification.label == Label.ADVICE and turn.state_before.trust < 60
-        ),
+        is_early_advice=lambda turn: [
+            labels == Label.ADVICE and turn.state_before.trust < 60
+            for labels in (
+                [segment.label for segment in turn.classification.segments]
+                or [turn.classification.label]
+            )
+        ],
     )
 
 
@@ -57,6 +63,47 @@ def test_multiple_labels_contribute_to_each_relevant_category():
     assert scores["probe"] == 20
     evidence = {(feedback.kind, feedback.turn_index) for feedback in result.feedback}
     assert ("good", 0) in evidence
+
+
+def test_ratio_scores_use_sentence_segments_as_the_denominator():
+    segments = [
+        ClassifiedSegment("質問", Label.PROBE, matched_labels=[Label.PROBE]),
+        *[ClassifiedSegment("相づち", Label.OTHER, matched_labels=[Label.OTHER]) for _ in range(4)],
+    ]
+    result = make_evaluator().evaluate(
+        [make_turn(0, Label.PROBE, matched_labels=[Label.PROBE, Label.OTHER], segments=segments)]
+    )
+    scores = {category.key: category.score for category in result.categories}
+    assert scores["probe"] == 16
+
+
+def test_penalties_count_each_sentence_but_feedback_is_attached_once_per_turn():
+    segments = [
+        ClassifiedSegment("助言1", Label.ADVICE, matched_labels=[Label.ADVICE]),
+        ClassifiedSegment("助言2", Label.ADVICE, matched_labels=[Label.ADVICE]),
+        ClassifiedSegment("批判1", Label.CRITICISM, matched_labels=[Label.CRITICISM]),
+        ClassifiedSegment("批判2", Label.CRITICISM, matched_labels=[Label.CRITICISM]),
+    ]
+    turn = make_turn(
+        0,
+        Label.ADVICE,
+        matched_labels=[Label.ADVICE, Label.CRITICISM],
+        segments=segments,
+    )
+    result = make_evaluator().evaluate([turn])
+    scores = {category.key: category.score for category in result.categories}
+    assert scores["advice_timing"] == 0
+    assert scores["no_criticism"] == 0
+    early_advice_feedback = [
+        item
+        for item in result.feedback
+        if item.turn_index == 0 and "信頼関係ができる前" in item.message
+    ]
+    criticism_feedback = [
+        item for item in result.feedback if item.turn_index == 0 and "否定・批判" in item.message
+    ]
+    assert len(early_advice_feedback) == 1
+    assert len(criticism_feedback) == 1
 
 
 def test_early_advice_penalty_has_turn_specific_feedback():
