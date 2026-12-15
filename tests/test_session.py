@@ -34,6 +34,18 @@ def test_criticism_makes_consultant_resistant(session):
     assert turn.reply == session.scenario.stage_entry[Stage.RESISTANT]
 
 
+def test_unsettled_emotion_reply_is_reached_in_a_real_dialogue(session):
+    session.send("いつから遅くなったんですか？")
+    session.send("それは甘えじゃないですか。")
+    assert session.state.trust == 15
+    assert session.state.emotion == -25
+
+    turn = session.send("具体的にはどんなことがあったんですか？")
+
+    assert turn.state_after.emotion == -25
+    assert turn.reply.startswith("そのことを考えると、まだ気持ちが落ち着かなくて")
+
+
 def test_early_advice_lowers_trust(session):
     before = session.state.trust
     turn = session.send("上司に相談してみたらどうですか。")
@@ -71,6 +83,18 @@ def test_good_listening_scores_high(session):
         session.send(t)
     result = session.evaluate()
     assert result.total >= 80
+
+
+def test_academic_balance_scenario_supports_listening_to_honest_flow():
+    scenario = next(s for s in load_all_scenarios() if s.id == "academic_balance")
+    session = Session(scenario=scenario, knowledge=Knowledge.load_default())
+    session.send("時間割はどうなっていますか？")
+    for _ in range(4):
+        turn = session.send("それはつらかったですね。")
+
+    assert session.state.stage == Stage.HONEST
+    assert scenario.fact("feeling").text in turn.reply
+    assert session.evaluate().max_total == 100
 
 
 # --- 結合テスト: 全シナリオで Session を通した対話フローを確認する ---
