@@ -18,7 +18,7 @@ flowchart TB
         Responder[responder.py<br/>相談者の返答]
         Evaluator[evaluator.py<br/>採点・フィードバック]
         KnowledgeLoader[knowledge.py<br/>YAML読込]
-        Knowledge[session.py<br/>共通データ]
+        Knowledge[Knowledge<br/>共通ルール・選択シナリオ]
         Models[models.py<br/>共有データ型]
     end
 
