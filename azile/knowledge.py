@@ -34,6 +34,8 @@ class KeywordEntry:
     negations_right_after: list[str] = field(default_factory=list)
     negated_label: Label | None = None
     exclude: list[str] = field(default_factory=list)
+    fallback_endings: list[str] = field(default_factory=list)
+    fallback_exclude: list[str] = field(default_factory=list)
 
 
 def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
@@ -48,6 +50,8 @@ def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
             negations_right_after=v.get("negations_right_after", []),
             negated_label=Label(v["negated_label"]) if v.get("negated_label") else None,
             exclude=v.get("exclude", []),
+            fallback_endings=v.get("fallback_endings", []),
+            fallback_exclude=v.get("fallback_exclude", []),
         )
         for name, v in raw["labels"].items()
     ]

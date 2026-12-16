@@ -9,7 +9,10 @@
    - exclude に当たる発話では、そのラベルは判定しない
    - キーワードの後ろに否定（「じゃない」など）が続く場合は negated_label として数える
 4. 当たったラベルのうち priority が最も小さいものを採用する
-5. どれにも当たらなければ、文末が「？」なら probe、それ以外は other
+5. どれにも当たらなければ文末で判定する
+   - あいづち（fallback_exclude。「そうですか」「なるほど」など）は other
+   - 文末が「？」、または fallback_endings（「〜ですか」「〜ましたか」など）なら probe
+   - それ以外は other
 """
 
 from __future__ import annotations
@@ -90,6 +93,11 @@ def split_sentences(text: str) -> list[str]:
     return parts or [text.strip()]
 
 
+def _is_phrase(text: str, phrase: str) -> bool:
+    """text がその言い回しだけでできているか（「なるほど、そうですか」も可）を調べる。"""
+    return text == phrase or text.endswith(("、" + phrase, "," + phrase))
+
+
 def _is_negated(
     text: str, keyword: str, negations: list[str], negations_right_after: list[str]
 ) -> bool:
@@ -136,6 +144,8 @@ class Classifier:
                 negations_right_after=[normalize(n) for n in e.negations_right_after],
                 negated_label=e.negated_label,
                 exclude=[normalize(x) for x in e.exclude],
+                fallback_endings=[normalize(x) for x in e.fallback_endings],
+                fallback_exclude=[normalize(x) for x in e.fallback_exclude],
             )
             for e in keywords
         ]
@@ -179,9 +189,26 @@ class Classifier:
                 matched_keywords=hits[label],
                 matched_labels=matched_labels,
             )
-        if strip_closing_quotes(normalize(text)).endswith(_QUESTION_ENDINGS):
-            return ClassifiedSegment(text=text, label=Label.PROBE, matched_labels=[Label.PROBE])
-        return ClassifiedSegment(text=text, label=Label.OTHER, matched_labels=[Label.OTHER])
+        label = self._label_by_ending(text)
+        return ClassifiedSegment(text=text, label=label, matched_labels=[label])
+
+    def _label_by_ending(self, text: str) -> Label:
+        """キーワードに当たらなかった文を、文末の形で判定する。
+
+        「普段は二人で帰っていたのですか。」のように「？」がない質問も probe にする。
+        ただし「そうですか。」「そうなんですか？」のようなあいづちは other にする。
+        """
+        core = strip_closing_quotes(normalize(text))
+        bare = core.rstrip(_SENTENCE_ENDINGS + "…")
+        for entry in self._entries:
+            if any(_is_phrase(bare, x) for x in entry.fallback_exclude):
+                return Label.OTHER
+        for entry in self._entries:
+            if entry.fallback_endings and bare.endswith(tuple(entry.fallback_endings)):
+                return entry.label
+        if core.endswith(_QUESTION_ENDINGS):
+            return Label.PROBE
+        return Label.OTHER
 
     def classify(self, text: str) -> Classification:
         """発話全体の要約分類と、順序を保った文単位の分類を返す。"""

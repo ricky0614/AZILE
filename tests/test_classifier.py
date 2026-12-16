@@ -59,3 +59,17 @@ def test_question_without_keywords_stays_probe_when_quoted(classifier, text):
     result = classifier.classify(text)
     assert result.label == Label.PROBE
     assert result.segments[0].label == Label.PROBE
+
+
+def test_question_ending_without_question_mark_is_probe(classifier):
+    # キーワードがなくても「〜のですか。」で終わる文は掘り下げ質問
+    result = classifier.classify("それともみんなで帰っていたのですか。")
+    assert result.label == Label.PROBE
+    assert result.segments[0].label == Label.PROBE
+
+
+def test_backchannel_is_not_question_in_multi_sentence(classifier):
+    # 「そうですか。」はあいづち、次の文の質問だけが掘り下げ質問になる
+    result = classifier.classify("そうですか。いつからですか？")
+    assert [s.label for s in result.segments] == [Label.OTHER, Label.PROBE]
+    assert result.label == Label.PROBE
