@@ -43,27 +43,54 @@ class DialogueManager:
         return Stage.GUARDED
 
     def next_state(self, state: ConsultantState, classification: Classification) -> ConsultantState:
-        current = state
-        segments = classification.segments
-        if segments:
-            for segment in segments:
-                current = self.next_segment_state(
-                    current,
-                    Classification(
-                        label=segment.label,
-                        matched_keywords=segment.matched_keywords,
-                        matched_labels=segment.matched_labels,
-                    ),
-                )
-        else:
-            current = self.next_segment_state(current, classification)
+        """1回の発言を反映し、ターン数を1つ進める。"""
+        current = self.segment_states(state, classification)[-1]
         return replace(current, turn=state.turn + 1)
 
-    def next_segment_state(
+    def segment_states(
         self, state: ConsultantState, classification: Classification
+    ) -> list[ConsultantState]:
+        """1回の発言を文の順に反映し、各文のあとの状態を返す。ターン数は進めない。
+
+        「その他」の減点は1回の発言につき最大1回にする。発言がすべて「その他」の
+        ときだけ最後の文で減点し、ほかのラベルと混ざった発言では減点しない。
+        """
+        segments = [
+            Classification(
+                label=segment.label,
+                matched_keywords=segment.matched_keywords,
+                matched_labels=segment.matched_labels,
+            )
+            for segment in classification.segments
+        ] or [classification]
+        all_other = all(segment.label == Label.OTHER for segment in segments)
+        states = []
+        current = state
+        for i, segment in enumerate(segments):
+            is_last = i == len(segments) - 1
+            current = self.next_segment_state(
+                current,
+                segment,
+                apply_other_penalty=all_other and is_last,
+            )
+            states.append(current)
+        return states
+
+    def next_segment_state(
+        self,
+        state: ConsultantState,
+        classification: Classification,
+        *,
+        apply_other_penalty: bool = True,
     ) -> ConsultantState:
-        """1文分の効果を適用する。セッションのターン数はここでは進めない。"""
+        """1文分の効果を適用する。セッションのターン数はここでは進めない。
+
+        apply_other_penalty: False なら「その他」の効果をかけない。複数文の発言では
+        segment_states が、発言1回につき最大1回になるように指定する。
+        """
         effect = self.rules.effects.get(classification.label)
+        if classification.label == Label.OTHER and not apply_other_penalty:
+            effect = None
         d_trust = effect.trust if effect else 0
         d_emotion = effect.emotion if effect else 0
         labels = set(classification.matched_labels or [classification.label])

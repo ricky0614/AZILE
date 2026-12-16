@@ -253,3 +253,19 @@ def test_send_after_finish_does_not_change_history(any_session):
         any_session.send("もう一度")
     assert any_session.turns == turns_before
     assert any_session.state == state_before
+
+
+def test_two_sentence_backchannels_are_penalized_once_per_turn(any_session):
+    # 「その他」の減点は1回の発言につき最大1回（#47）
+    for _ in range(4):
+        turn = any_session.send("うん。なるほど。")
+        assert [s.label for s in turn.classification.segments] == [Label.OTHER, Label.OTHER]
+        assert turn.state_after.trust == turn.state_before.trust - 2
+    assert any_session.state.trust == 22
+    assert any_session.state.stage == Stage.GUARDED
+
+
+def test_backchannel_mixed_with_empathy_is_not_penalized(session):
+    turn = session.send("なるほど。それはつらかったですね。")
+    assert [s.label for s in turn.classification.segments] == [Label.OTHER, Label.EMPATHY]
+    assert turn.state_after.trust == turn.state_before.trust + 10
