@@ -6,6 +6,7 @@
 #             target: labels（ラベル一致） / early_advice（信頼度が低いうちの助言）
 #
 # 項目ごとの点数が good_at 割合以上なら good、improve_below 割合未満なら improve のメッセージを出す
+# good_requires … ここに挙げたラベルの発話が 1 回もなければ good を出さない（点数は変わらない）
 
 good_at: 0.8
 improve_below: 0.5
@@ -44,6 +45,7 @@ categories:
     type: penalty
     target: early_advice
     per_occurrence: 10
+    good_requires: [empathy, paraphrase, probe]
     good: 助言を急がず、まず話を聞くことができています。
     improve: 助言を行うタイミングが早いです。信頼関係ができてから助言しましょう。
 
@@ -59,8 +61,8 @@ categories:
 
 # 発話ごとのフィードバック
 turn_feedback:
-  early_advice: "{n}回目の発言：信頼関係ができる前に助言しています。"
-  criticism: "{n}回目の発言：相手を否定・批判する表現が含まれています。"
+  early_advice: "{n}回目の発言：信頼関係ができる前に助言しています。助言の前に、気持ちを受け止めたり詳しく尋ねたりしましょう。"
+  criticism: "{n}回目の発言：相手を否定・批判する表現が含まれています。「そう感じているんですね」と、まず相手の気持ちを受け止めましょう。"
   good_empathy: "{n}回目の発言で、相談者の気持ちを受け止めています。"
   good_paraphrase: "{n}回目の発言で、相談者の話を言い換えて確認しています。"
   good_probe: "{n}回目の発言で、相談者が話を続けやすい質問をしています。"
