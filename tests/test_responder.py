@@ -1,6 +1,9 @@
 """応答生成: 聞かれたことに答える・繰り返さない・心を開くまで話さない、の確認。"""
 
+from pathlib import Path
+
 import pytest
+import yaml
 
 from azile.knowledge import load_all_scenarios
 from azile.models import Classification, ConsultantState, Label, Stage
@@ -13,6 +16,9 @@ from azile.responder import (
 from azile.session import Knowledge, Session
 
 SCENARIOS = {s.id: s for s in load_all_scenarios()}
+SCENARIO_TOPIC_CHECKS = yaml.safe_load(
+    (Path(__file__).parent / "cases" / "scenario_topic_checks.yaml").read_text("utf-8")
+)
 
 
 def _session(scenario_id="university_friendship"):
@@ -114,6 +120,19 @@ def test_generic_listening_phrases_do_not_hit_specific_topics(scenario_id, text)
     """よくある聞き方が、特定の話題に誤って当たらない（「具体的」の「体」など）。"""
     s = _session(scenario_id)
     assert s.responder.asked_facts(text) == []
+
+
+@pytest.mark.parametrize(
+    "case", SCENARIO_TOPIC_CHECKS, ids=lambda case: f"{case['scenario']}-{case['fact']}"
+)
+def test_scenario_specific_questions_reach_the_intended_fact(case):
+    """相談者の話題に沿う質問が、シナリオの意図した事情を先に選ぶ。"""
+    responder = Responder(SCENARIOS[case["scenario"]])
+
+    matches = responder.asked_facts(case["prompt"])
+
+    assert matches, case["prompt"]
+    assert matches[0].id == case["fact"], (case["prompt"], [fact.id for fact in matches])
 
 
 def test_helpers():
