@@ -12,18 +12,29 @@
 
 ## 担当領域
 
-担当は相談・レビューの目安です。ファイルの所有権を固定するものではありません。担当者不在でも Issue で合意して進められます。表示名が確認できていないメンバーは GitHub ID で記載しています。
+発表資料に示された6人の担当範囲です。担当は相談・レビューの目安で、ファイルの所有権を固定するものではありません。Issueごとに作業範囲と完了条件を決めます。GitHub IDとの対応は[メンバー一覧](members.md)に確認済みの範囲だけ記載します。
 
-| GitHub | 領域 | 主な対象 |
-|--------|------|----------|
-| `ricky0614` | リポジトリ運営・統合 | Issue、レビュー、統合 |
-| `Masa-eba` | シナリオ・ドキュメント | `data/scenarios/*.yaml`、`docs/` |
-| `waimi0228` | 発話分類 | `azile/classifier.py`、`data/keywords.yaml` |
-| `mdnt1106` | 相談者応答・UI | `azile/responder.py`、`app.py` |
-| `smukahi` | 未確認 | Issue で希望領域を確認 |
-| `ownm-5963` | 未確認 | Issue で希望領域を確認 |
+| メンバー | 役割 | 主な範囲 |
+|----------|------|----------|
+| 大東陸人 | プロジェクトリーダー | 進行管理・各機能の調整 |
+| 尾鷲春門 | 対話設計 | 状態遷移図・対話管理 |
+| 阿部勝寿 | 知識ベース | シナリオ・辞書・評価ルール |
+| 李宓庭 | 入力理解 | ユーザ発話の分類 |
+| 平井佑樹 | 応答生成・UI | 相談者の返答・結果表示 |
+| 向日創 | テスト・評価 | テストケース・動作確認 |
 
-状態管理・評価・共通基盤など、上表に固定の担当がいない領域は、Issue ごとに担当を決めます。詳しいアカウント情報は[メンバー一覧](members.md)を参照してください。
+資料で示された担当範囲と現在のコード責務の対応は次のとおりです。`data/keywords.yaml` は分類辞書、`data/evaluation_rules.yaml` は評価ルールとして管理します。
+
+| 領域 | 主な対象 |
+|------|----------|
+| 進行管理・統合 | Issue、レビュー、`azile/session.py` |
+| 対話設計 | `azile/dialogue.py`、`data/dialogue_rules.yaml`、`docs/dialogue_state.md` |
+| 知識ベース | `data/scenarios/*.yaml`、`data/keywords.yaml`、`data/evaluation_rules.yaml` |
+| 入力理解 | `azile/classifier.py`、`data/keywords.yaml`、`docs/classification_rules.md` |
+| 応答生成・UI | `azile/responder.py`、`app.py` |
+| テスト・評価 | `tests/`、`azile/evaluator.py` |
+
+一部のデータは機能横断で使われます。分類辞書は知識ベースに保管しつつ、分類担当がルール設計を主導します。評価は評価担当とテスト担当が連携します。共通型 `azile/models.py` と公開インターフェースの変更は関係者に共有してください。
 
 ## 変更時の連携
 
