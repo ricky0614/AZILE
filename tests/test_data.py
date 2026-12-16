@@ -26,6 +26,7 @@ def test_scenarios_are_well_formed():
     ids = [s.id for s in scenarios]
     assert len(ids) == len(set(ids)), "シナリオ id が重複しています"
     for s in scenarios:
+        assert s.background.strip(), f"{s.id}: 背景設定が空です"
         for stage in Stage:
             assert s.responses.get(stage, {}).get("default"), (
                 f"{s.id}: 段階 {stage.value} に default の返答がありません"
