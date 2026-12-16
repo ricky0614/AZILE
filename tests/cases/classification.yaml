@@ -129,3 +129,26 @@
   label: probe
 - text: '「それは？」'
   label: probe
+# ---- 実際の対話で見つかった誤分類（12/16）----
+# 相手の話を「〜ということですか」と確かめるのは掘り下げ質問ではなく言い換え
+- text: 何か喧嘩をしたりしたわけではない、ということですか。
+  label: paraphrase
+# 「？」がなくても質問の形で終わる文は掘り下げ質問
+- text: 普段は二人で帰っていたのですか。
+  label: probe
+- text: 最近眠れていますか。
+  label: probe
+- text: 周りの人には話しましたか。
+  label: probe
+- text: 相談できる人はいるのでしょうか。
+  label: probe
+# 疑問詞を使った質問は「どういうこと」でも掘り下げ質問のまま
+- text: 具体的にどういうことですか？
+  label: probe
+# あいづちは「ですか」「？」で終わっても質問ではない
+- text: そうですか。
+  label: other
+- text: そうなんですか？
+  label: other
+- text: なるほど、そうですか。
+  label: other
