@@ -34,28 +34,22 @@
 ```
 `session.py` がこれらをまとめ、`app.py`（画面）とテストは `Session` だけを使う。
 
-## ディレクトリ構成と担当
-| パス | 内容 | 実装担当 |
-|------|------|----------------------|
-| `azile/models.py` | 共通の型（ラベル・状態・評価結果）**※全員に影響** | 全員で合意して変更 |
-| `azile/classifier.py` | 発話の分類 | 李宓庭 |
-| `azile/dialogue.py` | 相談者の状態更新・段階遷移 | 尾鷲春門 |
-| `azile/responder.py` | 返答文の選択 | 共通仕様。変更時はシナリオ担当と統合担当に相談 |
-| `azile/evaluator.py` | 採点・フィードバック | 向日創 |
-| `azile/knowledge.py` | YAML の読み込み | 共通基盤。変更時は大東陸人が調整 |
-| `azile/session.py` | 全体のつなぎ | 大東陸人 |
-| `app.py` | 画面 | 平井佑樹 |
-| `data/keywords.yaml` | 分類のキーワード辞書 | 李宓庭 |
-| `data/dialogue_rules.yaml` | 信頼度・感情の変化、段階の条件 | 尾鷲春門 |
-| `data/evaluation_rules.yaml` | 評価項目・配点・フィードバック文 | 向日創 |
-| `data/scenarios/*.yaml` | シナリオ（相談者の設定・話せる事情・反応。書き方は `docs/scenario_guide.md`） | 阿部勝寿 |
-| `tests/test_classifier.py`, `tests/cases/classification.yaml` | 分類テスト | 李宓庭 |
-| `tests/test_dialogue.py` | 状態更新テスト | 尾鷲春門 |
-| `tests/test_session.py` | セッション結合テスト | 大東陸人 |
-| `tests/test_evaluator.py` | 採点・フィードバックテスト | 向日創 |
-| `tests/test_data.py` | YAML 形式テスト | 阿部勝寿（追加シナリオの検証） |
+## 主なモジュール
 
-作業内容と完了条件は [`docs/team-work-plan.md`](team-work-plan.md) に記載します。`models.py` と公開インターフェースの変更は、先にチームで合意してください。
+| パス | 責務 |
+|------|------|
+| `app.py` | Streamlit の画面と操作 |
+| `azile/session.py` | 1回の送信の統合、Turn の記録 |
+| `azile/classifier.py` | 発話の文分割・分類 |
+| `azile/dialogue.py` | 状態更新・段階遷移 |
+| `azile/responder.py` | シナリオに基づく相談者の返答 |
+| `azile/evaluator.py` | 文単位の採点とフィードバック |
+| `azile/knowledge.py` | YAML データの読込・検証 |
+| `azile/models.py` | モジュール間で使う共有型 |
+| `data/*.yaml` | 分類・状態・評価ルール、シナリオ |
+| `tests/` | ユニット・結合・データ検証 |
+
+チームの担当領域は[チーム作業計画](team-work-plan.md)を参照してください。担当は作業調整の目安であり、モジュールの責務とは分けて管理します。`models.py` と公開インターフェースを変更する場合は、先に影響範囲を共有してください。
 
 ## 相談者の段階（`dialogue_rules.yaml` で調整）
 ルールは上から評価し、段階条件に信頼度と感情の両方を使う。`resistant` は信頼度の低下、または強い不快感のどちらでも発生する。
