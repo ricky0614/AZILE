@@ -23,6 +23,7 @@ streamlit run app.py
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 開発フロー・ブランチ・コミット規約
 - [AGENTS.md](AGENTS.md) — AIエージェント向けの共通ルール
 - [docs/architecture.md](docs/architecture.md) — 構成・データの流れ・担当
+- [docs/system-diagrams.md](docs/system-diagrams.md) — 現在の構成図・アーキテクチャ図・遷移図
 - [docs/user-guide.md](docs/user-guide.md) — 起動方法・練習方法・評価の見方
 - [docs/team-work-plan.md](docs/team-work-plan.md) — 6人の作業内容・完了条件・統合手順
 - [docs/members.md](docs/members.md) — メンバーと担当・接続確認
