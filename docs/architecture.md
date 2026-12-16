@@ -19,6 +19,9 @@
 - CI: GitHub Actions（Python 3.11 / 3.12 で ruff と pytest を実行）
 
 ## データの流れ
+
+図で確認する場合は [`docs/system-diagrams.md`](system-diagrams.md) を参照。
+
 ```
 ユーザ発話
   │
