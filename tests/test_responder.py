@@ -142,3 +142,92 @@ def test_responder_adds_emotion_specific_reaction(emotion, band):
     reply = responder.reply(Classification(label=Label.OTHER), before, after, "なるほど。")
 
     assert reply.startswith(scenario.emotion_responses[band][0])
+
+
+# --- 1回の返答のまとめ方（反応1つ＋中身1つ） -------------------------------
+
+SCRIPT = [
+    "それはつらいですね。具体的にはどんなことがあったのですか。",
+    "なるほど。何か喧嘩をしたりしたわけではない、ということですか。",
+    "普段は二人で帰っていたのですか。それともみんなで？",
+    "それは寂しいですね。",
+    "誰かに相談はしましたか？",
+    "つまり、ずっと一人で抱えていたんですね。",
+    "どうしてそうなったと思いますか？",
+    "本当はどうしたいですか？",
+    "うん",
+    "なるほど",
+    "大変でしたね。もう少し教えてください。",
+    "そうなんですね。",
+]
+
+
+def _fact_texts(scenario):
+    return [t for f in scenario.facts for t in (f.text, f.short, f.follow_up) if t]
+
+
+def _reaction_texts(scenario):
+    texts = [r for by_label in scenario.responses.values() for rs in by_label.values() for r in rs]
+    texts += [r for rs in scenario.emotion_responses.values() for r in rs]
+    return texts
+
+
+def _count_in(reply, texts):
+    """reply に含まれる文の数（「そうです。」が「そうです。〜」の一部として数えられないよう、
+    ほかの一致の一部になっているものは除く）。"""
+    hits = {t for t in texts if t in reply}
+    return sum(1 for t in hits if not any(t != u and t in u for u in hits))
+
+
+@pytest.mark.parametrize("scenario_id", SCENARIOS)
+def test_each_reply_has_at_most_one_reaction_and_one_fact(scenario_id):
+    s = _session(scenario_id)
+    facts = _fact_texts(s.scenario)
+    reactions = _reaction_texts(s.scenario)
+    for text in SCRIPT:
+        if s.finished:
+            break
+        turn = s.send(text)
+        n_facts = _count_in(turn.reply, facts)
+        n_reactions = _count_in(turn.reply, reactions)
+        # 段階が変わった直後だけは「答え＋段階のセリフ」で事情2つまで
+        limit = 2 if turn.state_before.stage != turn.state_after.stage else 1
+        assert n_facts <= limit, (text, turn.reply)
+        assert n_reactions <= 1, (text, turn.reply)
+
+
+def test_backchannel_sentence_does_not_add_an_extra_fact():
+    """「なるほど。〜ですか。」の「なるほど」で、別の事情を話し始めない。"""
+    s = _session()
+    s.send("それはつらいですね。")
+    turn = s.send("なるほど。何か喧嘩をしたりしたわけではない、ということですか。")
+    assert _fact(s, "who").text not in turn.reply
+    assert "who" not in s.responder.revealed
+
+
+def test_answered_question_is_not_followed_by_stuck_line():
+    s = _session()
+    for text in ["それはつらいですね。", "大変でしたね。"]:
+        s.send(text)
+    turn = s.send("普段は二人で帰っていたのですか。それともみんなで？")
+    assert not any(line in turn.reply for line in s.scenario.stuck)
+
+
+def test_unused_facts_are_not_marked_as_told():
+    s = _session()
+    for text in SCRIPT[:4]:
+        s.send(text)
+    told = [f for f in s.scenario.facts if f.id in s.responder.revealed]
+    said = "".join(t.reply for t in s.turns)
+    for f in told:
+        assert any(t and t in said for t in (f.text, f.short, f.again)), f.id
+
+
+def test_resistant_entry_line_is_not_repeated():
+    s = _session()
+    first = s.send("気にしすぎだよ").reply
+    s.send("それはつらかったですね。")  # 反発から少し戻る
+    s.send("大変でしたね。")
+    again = s.send("それは甘えじゃないですか。")
+    assert again.state_after.stage.value == "resistant"
+    assert again.reply != first
