@@ -2,7 +2,7 @@
 # 書き方は docs/scenario_guide.md を参照。
 
 id: work_stress
-title: 仕事がつらい新入社員
+title: 仕事がつらい若手社員
 description: 入社2年目の会社員が、仕事の悩みを打ち明けに来ました。
 consultant:
   name: 佐藤さん
@@ -49,7 +49,7 @@ facts:
     hold: どうしてなんでしょうね……。自分でもよく分からないです。
   - id: feeling
     min_trust: 65
-    topics: [気持ち, 本当は, 本音, 不安, 怖, 辞め, やめ]
+    topics: [気持ち, 本音, 不安, 怖, 辞め, やめ]
     text: このまま今の仕事を続けていいのか、正直分からなくなってるんです。誰にも言えなかったんですけど。
   - id: wish
     min_trust: 75
