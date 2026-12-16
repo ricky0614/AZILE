@@ -152,3 +152,12 @@
   label: other
 - text: なるほど、そうですか。
   label: other
+# 文末の「〜たら？」は提案（助言）。「どうしたら？」は相談者の考えを聞く質問
+- text: 先生に相談したら？
+  label: advice
+- text: 少し休んだら?
+  label: advice
+- text: シフトを減らしてみればいいと思う。
+  label: advice
+- text: どうしたらいいと思いますか？
+  label: probe

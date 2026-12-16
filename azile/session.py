@@ -101,18 +101,17 @@ class Session:
             raise ValueError("発話は空にできません")
         classification = self.classifier.classify(user_text)
         before = self.state
-        current = before
-        replies = []
         states = self.dialogue.segment_states(before, classification)
-        for segment, after_segment in zip(classification.segments, states, strict=True):
-            replies.append(
-                self.responder.reply(
-                    _segment_classification(segment), current, after_segment, segment.text
-                )
+        befores = [before, *states[:-1]]
+        segments = [
+            (_segment_classification(segment), seg_before, seg_after, segment.text)
+            for segment, seg_before, seg_after in zip(
+                classification.segments, befores, states, strict=True
             )
-            current = after_segment
-        after = replace(current, turn=before.turn + 1)
-        reply = "".join(replies)
+        ]
+        # 文ごとの返答をつなげるのではなく、発言全体で1つの返答にまとめる
+        reply = self.responder.reply_turn(segments)
+        after = replace(states[-1], turn=before.turn + 1)
         turn = Turn(len(self.turns), user_text, classification, reply, before, after)
         self.turns.append(turn)
         self.state = after
