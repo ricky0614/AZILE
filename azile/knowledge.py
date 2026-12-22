@@ -36,6 +36,8 @@ class KeywordEntry:
     exclude: list[str] = field(default_factory=list)
     fallback_endings: list[str] = field(default_factory=list)
     fallback_exclude: list[str] = field(default_factory=list)
+    weak_keywords: list[str] = field(default_factory=list)
+    filler_words: list[str] = field(default_factory=list)
 
 
 def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
@@ -52,6 +54,8 @@ def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
             exclude=v.get("exclude", []),
             fallback_endings=v.get("fallback_endings", []),
             fallback_exclude=v.get("fallback_exclude", []),
+            weak_keywords=v.get("weak_keywords", []),
+            filler_words=v.get("filler_words", []),
         )
         for name, v in raw["labels"].items()
     ]
