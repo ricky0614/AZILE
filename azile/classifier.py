@@ -8,6 +8,8 @@
 3. 各ラベルのキーワードを、元の文字列と原形の文字列の両方で探す
    - exclude に当たる発話では、そのラベルは判定しない
    - キーワードの後ろに否定（「じゃない」など）が続く場合は negated_label として数える
+   - weak_keywords（「んですね」など）だけに当たり、文に具体的な内容がなければ数えない
+     （「そうなんですね」「大変なんですね」は言い換えにしない）
 4. 当たったラベルのうち priority が最も小さいものを採用する
 5. どれにも当たらなければ文末で判定する
    - あいづち（fallback_exclude。「そうですか」「なるほど」など）は other
@@ -17,6 +19,7 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from functools import lru_cache
 
@@ -27,6 +30,7 @@ from azile.models import Classification, ClassifiedSegment, Label
 
 _QUESTION_ENDINGS = ("?",)  # 正規化で「？」も「?」になる
 _CLAUSE_ENDS = "。!?、,."
+_PUNCTUATION = "。!?、,.…~ー\\s" + "「『（【“‘" + "」』）】”’\"'()"
 _SENTENCE_ENDINGS = ".!?。！？"
 _CLOSING_QUOTES = "」』）】”’\"'"
 # 「甘えじゃないですか」「気にしすぎじゃないの」のような反語（＝批判）の文末
@@ -98,6 +102,12 @@ def _is_phrase(text: str, phrase: str) -> bool:
     return text == phrase or text.endswith(("、" + phrase, "," + phrase))
 
 
+def _has_only(text: str, words: list[str]) -> bool:
+    """text が words と記号だけでできているか（ほかに具体的な内容がないか）を調べる。"""
+    choices = "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True))
+    return re.fullmatch(f"(?:{choices}|[{_PUNCTUATION}])+", text) is not None
+
+
 def _is_negated(
     text: str, keyword: str, negations: list[str], negations_right_after: list[str]
 ) -> bool:
@@ -146,6 +156,8 @@ class Classifier:
                 exclude=[normalize(x) for x in e.exclude],
                 fallback_endings=[normalize(x) for x in e.fallback_endings],
                 fallback_exclude=[normalize(x) for x in e.fallback_exclude],
+                weak_keywords=[normalize(x) for x in e.weak_keywords],
+                filler_words=[normalize(x) for x in e.filler_words],
             )
             for e in keywords
         ]
@@ -173,6 +185,14 @@ class Classifier:
                         continue
                     label = entry.negated_label
                 hits.setdefault(label, []).append(kw)
+        for entry in self._entries:
+            found = hits.get(entry.label, [])
+            if not found or not set(found) <= set(entry.weak_keywords):
+                continue
+            others = [kw for label, kws in hits.items() if label != entry.label for kw in kws]
+            words = entry.weak_keywords + entry.filler_words + others
+            if _has_only(normalized, words) or _has_only(base, words):
+                del hits[entry.label]
         return hits
 
     def _classify_segment(self, text: str) -> ClassifiedSegment:
