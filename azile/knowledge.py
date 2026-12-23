@@ -36,6 +36,8 @@ class KeywordEntry:
     exclude: list[str] = field(default_factory=list)
     fallback_endings: list[str] = field(default_factory=list)
     fallback_exclude: list[str] = field(default_factory=list)
+    weak_keywords: list[str] = field(default_factory=list)
+    filler_words: list[str] = field(default_factory=list)
 
 
 def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
@@ -52,6 +54,8 @@ def load_keywords(path: Path | None = None) -> list[KeywordEntry]:
             exclude=v.get("exclude", []),
             fallback_endings=v.get("fallback_endings", []),
             fallback_exclude=v.get("fallback_exclude", []),
+            weak_keywords=v.get("weak_keywords", []),
+            filler_words=v.get("filler_words", []),
         )
         for name, v in raw["labels"].items()
     ]
@@ -192,9 +196,12 @@ class Fact:
 
 @dataclass
 class Scenario:
+    """YAMLから読み込んだ相談者設定と、対話で開示する知識。"""
+
     id: str
     title: str
     description: str
+    background: str  # 作成者向けの背景。UIやResponderには直接渡さない
     consultant_name: str
     consultant_profile: str
     opening: str
@@ -236,6 +243,7 @@ def load_scenario(path: Path) -> Scenario:
         id=raw["id"],
         title=raw["title"],
         description=raw["description"],
+        background=raw["background"],
         consultant_name=raw["consultant"]["name"],
         consultant_profile=raw["consultant"]["profile"],
         opening=raw["opening"],

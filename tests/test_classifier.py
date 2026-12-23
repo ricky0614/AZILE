@@ -73,3 +73,27 @@ def test_backchannel_is_not_question_in_multi_sentence(classifier):
     result = classifier.classify("そうですか。いつからですか？")
     assert [s.label for s in result.segments] == [Label.OTHER, Label.PROBE]
     assert result.label == Label.PROBE
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "大変なんですね。",
+        "不安なんですね。",
+        "それはとても大変だったんですね。",
+        "疲れているんですね。",
+        "悔しかったんですね。",
+        "そうだったんですね。",
+    ],
+)
+def test_feeling_only_sentence_is_not_paraphrase(classifier, text):
+    # 気持ちの言葉だけの文は共感だけに数え、言い換えには数えない
+    assert classifier.classify(text).matched_labels == [Label.EMPATHY]
+
+
+@pytest.mark.parametrize(
+    "text", ["断れないのがしんどいんですね。", "毎日遅くまで働いていて、大変なんですね。"]
+)
+def test_feeling_with_content_keeps_paraphrase(classifier, text):
+    # 話の内容も言い直していれば、共感と言い換えの両方に数える
+    assert classifier.classify(text).matched_labels == [Label.EMPATHY, Label.PARAPHRASE]

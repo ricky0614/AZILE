@@ -161,3 +161,10 @@
   label: advice
 - text: どうしたらいいと思いますか？
   label: probe
+# 「〜んですね」だけで話の内容がなければあいづち
+- text: そうなんですね。
+  label: other
+- text: なるほど、そうなんですね。
+  label: other
+- text: 忙しそうなんですね。
+  label: paraphrase
