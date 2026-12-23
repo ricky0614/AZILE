@@ -97,3 +97,12 @@
 - scenario: academic_balance
   prompt: まず一歩できそうなことはありますか？
   fact: step
+- scenario: work_stress
+  prompt: 子どもの頃の家庭では、頼られることが多かったですか？
+  fact: reason
+- scenario: university_friendship
+  prompt: 幼い頃の家庭での会話について覚えていますか？
+  fact: self_blame
+- scenario: academic_balance
+  prompt: 子どもの頃から家族のお金のことを気にしていましたか？
+  fact: reason
