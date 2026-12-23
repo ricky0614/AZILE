@@ -149,6 +149,7 @@ class CategoryRule:
     full_ratio: float = 1.0
     target: str = "labels"  # penalty のみ: "labels" | "early_advice"
     per_occurrence: int = 0
+    good_requires: list[Label] = field(default_factory=list)  # どれか1つもなければ good を出さない
 
 
 @dataclass
@@ -166,6 +167,7 @@ def load_evaluation_rules(path: Path | None = None) -> EvaluationRules:
     for c in raw["categories"]:
         c = dict(c)
         c["labels"] = [Label(lbl) for lbl in c.get("labels", [])]
+        c["good_requires"] = [Label(lbl) for lbl in c.get("good_requires", [])]
         categories.append(CategoryRule(**c))
     return EvaluationRules(
         good_at=raw["good_at"],

@@ -57,13 +57,18 @@ class Evaluator:
     def evaluate(self, turns: list[Turn]) -> EvaluationResult:
         categories: list[CategoryScore] = []
         feedback: list[Feedback] = []
+        used_labels = {
+            label for t in turns for labels in self._segment_labels(t) for label in labels
+        }
 
         for rule in self.rules.categories:
             score = self._score(rule, turns)
             categories.append(CategoryScore(rule.key, rule.name, score, rule.max_score))
             ratio = score / rule.max_score if rule.max_score else 0
             if ratio >= self.rules.good_at:
-                feedback.append(Feedback("good", rule.good))
+                # 減点がないだけでほめないよう、根拠になる発話があるときだけ good を出す。
+                if not rule.good_requires or used_labels.intersection(rule.good_requires):
+                    feedback.append(Feedback("good", rule.good))
             elif ratio < self.rules.improve_below:
                 feedback.append(Feedback("improve", rule.improve))
 
