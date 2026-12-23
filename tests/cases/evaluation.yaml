@@ -65,9 +65,6 @@
   not_good: [paraphrase]
   improve: [paraphrase, probe]
   improve_turns: []
-  known_issue: >-
-    「大変なんですね」「不安なんですね」が共感と同時に言い換えにも数えられ、
-    言い換えをしていないのに言い換えが満点・good になる（現在 80 点）
 
 - name: 話を聞く前に助言してしまう
   texts:
@@ -93,9 +90,6 @@
   not_good: [paraphrase]
   improve: [empathy, probe]
   improve_turns: []
-  known_issue: >-
-    相づちの「そうなんですね」が言い換えに分類され、
-    言い換えの good が出て点数が上がる（現在 57 点）
 
 - name: 否定・批判を続ける
   texts:

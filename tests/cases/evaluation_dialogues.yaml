@@ -85,3 +85,33 @@
   total: 56
   feedback_contains:
     - 1回目の発言で、相談者が話を続けやすい質問をしています。
+
+- id: friendship_balanced_listening
+  scenario: university_friendship
+  turns:
+    - それは寂しかったですね。
+    - つまり、二人が先に帰るようになって距離を感じているんですね。
+    - 子どもの頃から、気持ちを伝えるのは難しかったですか？
+    - そう感じるのも無理はないと思います。
+  scores: {empathy: 20, paraphrase: 20, probe: 20, advice_timing: 20, no_criticism: 20}
+  total: 100
+  feedback_contains:
+    - 受け止める言葉をしっかり使えています
+    - 言い換えて確認できています
+    - 掘り下げる質問ができています
+    - 助言を急がず
+
+- id: academic_balance_listening
+  scenario: academic_balance
+  turns:
+    - それはつらいですね。
+    - つまり、授業のあとに働いて帰宅後に課題をしているんですね。
+    - 家族のお金のことを考えて、働き始めたんですか？
+    - 大変でしたね。
+  scores: {empathy: 20, paraphrase: 20, probe: 20, advice_timing: 20, no_criticism: 20}
+  total: 100
+  feedback_contains:
+    - 受け止める言葉をしっかり使えています
+    - 言い換えて確認できています
+    - 掘り下げる質問ができています
+    - 助言を急がず
