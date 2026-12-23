@@ -196,9 +196,12 @@ class Fact:
 
 @dataclass
 class Scenario:
+    """YAMLから読み込んだ相談者設定と、対話で開示する知識。"""
+
     id: str
     title: str
     description: str
+    background: str  # 作成者向けの背景。UIやResponderには直接渡さない
     consultant_name: str
     consultant_profile: str
     opening: str
@@ -240,6 +243,7 @@ def load_scenario(path: Path) -> Scenario:
         id=raw["id"],
         title=raw["title"],
         description=raw["description"],
+        background=raw["background"],
         consultant_name=raw["consultant"]["name"],
         consultant_profile=raw["consultant"]["profile"],
         opening=raw["opening"],
