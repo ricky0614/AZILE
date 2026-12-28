@@ -142,10 +142,10 @@ flowchart TD
     More -->|いいえ| Record[全体を1つのTurnとして記録]
     Record --> Limit{ターン上限に到達？}
     Limit -->|いいえ| Input
-    Limit -->|はい| Evaluation[評価画面]
+    Limit -->|はい| Evaluation[評価画面<br/>総合評価・状態推移・発話別評価]
     DialoguePage -->|1ターン以上・終了を確認| Evaluation
-    DialoguePage -->|やり直しを確認| DialoguePage
-    DialoguePage -->|設定変更を確認| Setup
+    DialoguePage -->|発話なし、または破棄を確認してやり直す| DialoguePage
+    DialoguePage -->|発話なし、または破棄を確認して設定変更| Setup
 
     Evaluation -->|同じ条件で再挑戦| DialoguePage
     Evaluation -->|別の設定で練習| Setup
